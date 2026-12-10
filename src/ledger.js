@@ -19,8 +19,8 @@ export const SETTINGS = {
 // and spots typos. null = no suggestion.
 export const PRODUCTS = {
   chicken: { live: true, unit: 'kg', startRate: 160 },  // counted in birds, priced by the kg
-  mutton: { live: false, unit: 'kg', startRate: null },
   meat: { live: false, unit: 'kg', startRate: null },
+  ellu: { live: false, unit: 'kg', startRate: null },
   masala: { live: false, unit: 'packet', startRate: null }, // counted in packets, priced per packet
 };
 const byPacket = (p) => PRODUCTS[p]?.unit === 'packet';

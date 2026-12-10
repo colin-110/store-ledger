@@ -12,3 +12,4 @@ dist/
 
 # Firebase keys for local runs (copy .env.example)
 .env.local
+.claude/

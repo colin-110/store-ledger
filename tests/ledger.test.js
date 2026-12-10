@@ -25,15 +25,15 @@ test('one day: stock, cash and credit carry through', () => {
     row({ type: 'death', birds: 1 }),
     row({ type: 'other_income', amount: 50, label: 'liver' }),
     row({ type: 'payout', amount: 100, label: 'wages' }),
-    row({ type: 'sale', product: 'mutton', kg: 1, amount: 700 }),
-    row({ type: 'opening', product: 'mutton', kg: 5 }),
+    row({ type: 'sale', product: 'ellu', kg: 1, amount: 700 }),
+    row({ type: 'opening', product: 'ellu', kg: 5 }),
   ]);
   assert.equal(rejected.length, 0);
   const d = days[0];
   assert.equal(d.products.chicken.close.birds, 10 - 4 - 1);
   assert.equal(d.products.chicken.close.kg, 12); // dead bird has no kg, so it stays on paper
-  assert.equal(d.products.mutton.close.kg, 4);
-  // cash: 1000 + 600 (cash) + 700 (mutton) + 50 - 100; gpay and credit are not in the drawer
+  assert.equal(d.products.ellu.close.kg, 4);
+  // cash: 1000 + 600 (cash) + 700 (ellu) + 50 - 100; gpay and credit are not in the drawer
   assert.equal(d.close.cash, 2250);
   assert.deepEqual(creditBalances, [{ customer: 'A', balance: 300 }]);
   assert.ok(d.flags.some((f) => /dead bird/.test(f)));
@@ -115,7 +115,7 @@ test('the day\'s rate carries over until changed, and checks use it', () => {
   const rateOn = rateLookup(entries);
   assert.equal(rateOn('2025-12-31', 'chicken'), 160); // before any rate entry: the starting rate
   assert.equal(rateOn('2026-01-02', 'chicken'), 400);
-  assert.equal(rateOn('2026-01-02', 'mutton'), null);
+  assert.equal(rateOn('2026-01-02', 'ellu'), null);
   const { days } = computeLedger(entries);
   assert.equal(days[1].products.chicken.rate, 400);
   assert.equal(days[1].warnings.length, 1);

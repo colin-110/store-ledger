@@ -18,7 +18,7 @@ service cloud.firestore {
         && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.type in ['rate', 'opening', 'delivery', 'sale', 'death', 'other_income', 'payout',
                       'gpay_total', 'credit_paid', 'written_total']
-        && (d.get('product', null) == null || d.product in ['chicken', 'mutton', 'meat', 'masala'])
+        && (d.get('product', null) == null || d.product in ['chicken', 'meat', 'ellu', 'masala'])
         && (d.get('mode', null) == null || d.mode in ['cash', 'gpay', 'credit'])
         && optNumber(d, 'birds') && optNumber(d, 'packets') && optNumber(d, 'kg') && optNumber(d, 'amount') && optNumber(d, 'line')
         && (d.get('birds', null) == null || (d.birds >= 0 && d.birds <= 1000))

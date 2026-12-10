@@ -12,10 +12,10 @@ A phone-friendly website where Alex records stock, sales, dead birds, payouts an
 
 ## What it does
 
-- **Entries during the day:** sale (chicken, mutton, meat or masala; cash, GPay or credit), stock received, dead birds, payouts, other income, credit paid back.
+- **Entries during the day:** sale (chicken, meat, ellu or masala; cash, GPay or credit), stock received, dead birds, payouts, other income, credit paid back.
 - **Little typing:** weights are picked from his most common past values or typed; the amount is filled in from the day's rate and can be changed. The amount saved is always what the customer paid.
 - **Day's rate:** prices change every day, so before the first sale the Sale screen asks for each product's rate (₹/kg, masala ₹/packet), filled in with the last one. He can change a rate later in the day.
-- **Totals:** cash in hand, stock left (chicken in birds and kg, mutton and meat in kg, masala in packets), money owed per customer, all carried from day to day. Stock is counted for a product only once some stock of it has been entered; until then "left" shows as not counted.
+- **Totals:** cash in hand, stock left (chicken in birds and kg, meat and ellu in kg, masala in packets), money owed per customer, all carried from day to day. Stock is counted for a product only once some stock of it has been entered; until then "left" shows as not counted.
 - **Credit:** a customer who pays back more than the records show they owe is settling a debt from before the records. That is listed on its own and does not count against their next credit sale.
 - **Owner:** opens the main address to see each day, the history and who owes money, without changing anything. Alex can also send the day's summary on WhatsApp.
 - **Old pages:** `data.csv` holds 20 days from Alex's notebook. `npm run report` recomputes every day and compares it with the totals he wrote by hand.
@@ -58,7 +58,7 @@ One row per line written in the notebook:
 |---|---|
 | `date` | `2026-12-01` or `1/12/2026` |
 | `type` | `rate`, `opening`, `delivery`, `sale`, `death`, `other_income`, `payout`, `gpay_total`, `credit_paid`, `written_total` |
-| `product` | `chicken` (default), `mutton`, `meat`, `masala` |
+| `product` | `chicken` (default), `meat`, `ellu`, `masala` |
 | `birds`, `packets`, `kg`, `amount` | numbers; leave empty if not written. `birds` is for chicken only, `packets` for masala only (masala has no kg). For `rate`, `amount` is the ₹/kg, or ₹/packet for masala |
 | `mode` | `cash` (default), `gpay`, `credit` |
 | `customer` | for credit; a label like "Customer A", never a real name |

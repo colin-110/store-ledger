@@ -3,6 +3,9 @@ date,type,product,birds,packets,kg,amount,mode,customer,label,note
 1/12/2026,rate,meat,,,,460,,,,"written as 1 - 460: 1 kg at 460"
 1/12/2026,opening,,,,,9490,,,,opening cash
 1/12/2026,opening,chicken,47,,81.40,,,,,
+1/12/2026,opening,meat,,,3,,,,,"left page: 3"
+1/12/2026,opening,masala,,54,,,,,,"left page: 54"
+1/12/2026,opening,ellu,,,4,,,,,"left page: 4"
 1/12/2026,sale,chicken,3,,6.050,960,,,,
 1/12/2026,sale,chicken,1,,2.050,320,,,,
 1/12/2026,sale,chicken,2,,5.100,810,,,,
@@ -33,8 +36,10 @@ date,type,product,birds,packets,kg,amount,mode,customer,label,note
 1/12/2026,written_total,chicken,23,,50.25,7930,,,sales,
 1/12/2026,written_total,chicken,24,,31.15,,,,closing,"24 from the next page (24 + 36)"
 1/12/2026,written_total,,,,,9090,,,cash,
+1/12/2026,written_total,meat,,,1,,,,closing,"the 1 in 1 + 2 on the next page"
 2/12/2026,rate,chicken,,,,160,,,,rate written in the page corner
 2/12/2026,delivery,chicken,36,,82,,,,,"103 - 21"
+2/12/2026,delivery,meat,,,2,,,,,"left page: 1 + 2"
 2/12/2026,sale,chicken,1,,2.300,370,,,,
 2/12/2026,sale,chicken,1,,1.850,290,,,,
 2/12/2026,sale,chicken,1,,2.200,350,,,,
