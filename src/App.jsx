@@ -27,12 +27,12 @@ export default function App() {
         <strong>{t('appName')}</strong>
         <button className="ghost" onClick={() => setLang(lang === 'ml' ? 'en' : 'ml')}>{t('language')}</button>
       </header>
-      {configured ? <Main t={t} /> : <p className="notice">{t('notConfigured')}</p>}
+      {configured ? <Main t={t} lang={lang} /> : <p className="notice">{t('notConfigured')}</p>}
     </div>
   );
 }
 
-function Main({ t }) {
+function Main({ t, lang }) {
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState(null);
   useEffect(
@@ -46,10 +46,10 @@ function Main({ t }) {
   );
   if (error) return <p className="notice error">{error}</p>;
   if (!entries) return <p className="notice">{t('loading')}</p>;
-  return <Shop t={t} worker={isWorker} entries={entries} />;
+  return <Shop t={t} lang={lang} worker={isWorker} entries={entries} />;
 }
 
-function Shop({ t, worker, entries }) {
+function Shop({ t, lang, worker, entries }) {
   const tabs = worker ? ['sale', 'stock', 'money', 'today', 'credit', 'history', 'import'] : ['today', 'history', 'credit'];
   const [tab, setTab] = useState(tabs[0]);
   const [date, setDate] = useState(todayIso());
@@ -57,8 +57,11 @@ function Shop({ t, worker, entries }) {
   const rateOn = useMemo(() => rateLookup(entries), [entries]);
   const save = (entry) => addDoc(collection(db, 'entries'), { ...entry, createdAt: serverTimestamp(), source: 'app' });
   const formProps = { t, date, entries, ledger, rateOn, save };
-  // Prices change daily, so the Sale screen first asks for the day's rates.
-  const ratesSet = entries.some((e) => e.type === 'rate' && normalizeEntry(e).date === date);
+  // Prices change daily: on Alex's screens, the first thing each morning is today's rates.
+  // Nothing else is shown until they are saved. The owner's screens never ask.
+  const today = todayIso();
+  const ratesSetToday = entries.some((e) => e.type === 'rate' && normalizeEntry(e).date === today);
+  if (worker && !ratesSetToday) return <RateBox t={t} date={today} entries={entries} rateOn={rateOn} save={save} first />;
 
   return (
     <>
@@ -70,15 +73,48 @@ function Shop({ t, worker, entries }) {
       {['sale', 'stock', 'money', 'today'].includes(tab) && (
         <label className="date">{t('date')}<input type="date" value={date} max={todayIso()} onChange={(e) => setDate(e.target.value || todayIso())} /></label>
       )}
-      {tab === 'sale' && <RateBox t={t} date={date} entries={entries} rateOn={rateOn} save={save} first={!ratesSet} />}
-      {tab === 'sale' && ratesSet && <EntryForm {...formProps} kinds={['sale']} />}
+      {['sale', 'stock', 'money'].includes(tab) && <DayStrip t={t} date={date} ledger={ledger} rateOn={rateOn} />}
+      {tab === 'sale' && <RateBox t={t} date={date} entries={entries} rateOn={rateOn} save={save} first={false} />}
+      {tab === 'sale' && <EntryForm {...formProps} kinds={['sale']} />}
       {tab === 'stock' && <EntryForm {...formProps} kinds={['delivery', 'death']} />}
       {tab === 'money' && <EntryForm {...formProps} kinds={['payout', 'other_income', 'credit_paid']} />}
-      {tab === 'today' && <DayView t={t} worker={worker} date={date} entries={entries} ledger={ledger} />}
+      {tab === 'today' && <DayView t={t} lang={lang} worker={worker} date={date} entries={entries} ledger={ledger} />}
       {tab === 'history' && <History t={t} ledger={ledger} open={(d) => { setDate(d); setTab('today'); }} />}
       {tab === 'credit' && <Credit t={t} ledger={ledger} />}
       {tab === 'import' && <Import t={t} entries={entries} />}
     </>
+  );
+}
+
+// Always on top of the entry screens: the day's rates, the stock left and the cash in hand,
+// updated with every entry, so a wrong rate or a wrong count is seen at once.
+function DayStrip({ t, date, ledger, rateOn }) {
+  const day = ledger.days.find((d) => d.date === date);
+  const before = day ? null : ledger.days.filter((d) => d.date < date).at(-1);
+  if (!day && !before) return null;
+  const products = (day ?? before).products;
+  const cash = (day ?? before).close.cash;
+  const unitLabel = (p) => t(PRODUCTS[p].unit === 'packet' ? 'perPacket' : 'perKg');
+  return (
+    <div className="strip">
+      <table>
+        <tbody>
+          {Object.keys(PRODUCTS).map((p) => {
+            const r = products[p];
+            const rate = rateOn(date, p);
+            if (!r.stockKnown && !rate && !(day && r.sold.count)) return null;
+            return (
+              <tr key={p}>
+                <th>{t(`product_${p}`)}</th>
+                <td>{rate ? `₹${rate} ${unitLabel(p)}` : '—'}</td>
+                <td>{r.stockKnown ? `${t('left')} ${quantity(p, r.close, t)}` : ''}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <strong>{t('cashInHand')}: {rs(cash)}</strong>
+    </div>
   );
 }
 
@@ -109,22 +145,23 @@ function RateBox({ t, date, entries, rateOn, save, first }) {
     const filled = Object.keys(PRODUCTS).filter((p) => String(values[p] ?? '').trim() !== '').map(toEntry);
     const bad = filled.map((e) => checkEntry(e).errors[0]).find(Boolean);
     if (bad) return setFlash(bad.message);
-    if (!filled.length) return setFlash(t('ratesFirst'));
+    if (!filled.length) return setFlash(t('oneRate'));
     for (const e of filled) save(e).catch((err) => setFlash(err.message));
     show(t('saved'));
   };
 
-  return (
-    <div className="card">
-      <strong>{t('rateToday')}</strong>
-      {first && <p className="warn">{t('ratesFirst')}</p>}
-      {Object.keys(PRODUCTS).map((p) => (
+  const boxes = Object.keys(PRODUCTS).map((p) => (
         <div className="row" key={p}>
           <span className="rate-name">{t(`product_${p}`)} <small>{t(PRODUCTS[p].unit === 'packet' ? 'perPacket' : 'perKg')}</small></span>
           <input inputMode="numeric" value={values[p] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [p]: e.target.value }))} />
           {!first && <button type="button" disabled={String(values[p] ?? '') === String(current(p))} onClick={() => setRate(p)}>{t('set')}</button>}
         </div>
-      ))}
+      ));
+
+  return (
+    <div className="card">
+      <strong>{t('rateToday')}</strong>
+      {boxes}
       {first && <button type="button" className="primary" onClick={setAll}>{t('saveRates')}</button>}
       {flash && <p className="ok">{flash}</p>}
     </div>
@@ -139,7 +176,17 @@ const FIELDS = {
   other_income: ['label', 'amount'],
   credit_paid: ['customer', 'amount', 'mode'],
 };
-const blank = { product: 'chicken', birds: '', packets: '', kg: '', amount: '', mode: 'cash', customer: '', label: '', note: '' };
+const blank = { product: 'chicken', birds: '', packets: '', kg: '', kgWhole: '', grams: '', amount: '', mode: 'cash', customer: '', label: '', note: '' };
+
+// Sale weights are entered as kg and grams, the way they are read off the scale: 2 kg + 850 g = 2.85 kg.
+function joinKg(whole, grams) {
+  const w = String(whole).trim();
+  const g = String(grams).trim();
+  if (w === '' && g === '') return { kg: '' };
+  if (w !== '' && !/^\d+$/.test(w)) return { kg: '', bad: true };
+  if (g !== '' && !/^\d{1,3}$/.test(g)) return { kg: '', bad: true };
+  return { kg: String((Number(w || 0) * 1000 + Number(g || 0)) / 1000) };
+}
 
 function EntryForm({ t, kinds, date, entries, ledger, rateOn, save }) {
   const [kind, setKind] = useState(kinds[0]);
@@ -153,13 +200,14 @@ function EntryForm({ t, kinds, date, entries, ledger, rateOn, save }) {
   const product = kind === 'death' ? 'chicken' : f.product;
   const live = PRODUCTS[product]?.live;
   const unit = PRODUCTS[product]?.unit;
+  const splitKg = kind === 'sale' && unit === 'kg';
+  const weight = splitKg ? joinKg(f.kgWhole, f.grams) : { kg: f.kg };
   const fields = FIELDS[kind].filter(
     (k) => !(k === 'birds' && !live) && !(k === 'packets' && unit !== 'packet') && !(k === 'kg' && unit === 'packet')
       && !(k === 'customer' && kind === 'sale' && f.mode !== 'credit')
   );
 
   // Type-or-pick lists, built from what has been entered before.
-  const kgChoices = useMemo(() => commonValues(entries, 'kg', { type: kind === 'death' ? 'sale' : kind, product }), [entries, kind, product]);
   const labelChoices = useMemo(() => commonValues(entries, 'label', { type: kind }), [entries, kind]);
   const customers = useMemo(() => {
     const names = new Set(ledger.creditBalances.map((c) => c.customer));
@@ -167,7 +215,7 @@ function EntryForm({ t, kinds, date, entries, ledger, rateOn, save }) {
     return [...names].sort();
   }, [entries, ledger]);
 
-  const suggestion = kind === 'sale' ? suggestAmount(Number(unit === 'packet' ? f.packets : f.kg), rateOn(date, product), unit) : null;
+  const suggestion = kind === 'sale' ? suggestAmount(Number(unit === 'packet' ? f.packets : weight.kg), rateOn(date, product), unit) : null;
   useEffect(() => {
     if (kind === 'sale' && !amountTouched) set('amount', suggestion ?? '');
   }, [suggestion, kind, amountTouched]);
@@ -176,8 +224,13 @@ function EntryForm({ t, kinds, date, entries, ledger, rateOn, save }) {
     e.preventDefault();
     const raw = { date, type: kind };
     for (const k of FIELDS[kind]) raw[k] = fields.includes(k) ? f[k] : '';
+    if (fields.includes('kg')) raw.kg = weight.kg;
+    if (weight.bad) return setErrors([t('gramsBad')]);
     if (kind === 'death') raw.product = 'chicken';
     if (kind === 'sale' && f.mode !== 'credit') raw.customer = '';
+    // A payout entered in the app needs a reason, so the owner sees what the money went on.
+    // (Old ledger pages in data.csv have none, so this is checked here and not in ledger.js.)
+    if (kind === 'payout' && !String(f.label).trim()) return setErrors([t('labelNeeded')]);
     const entry = normalizeEntry(raw);
     const check = checkEntry(entry, { rate: entry.product ? rateOn(date, entry.product) : null });
     if (check.errors.length) return setErrors(check.errors.map((x) => x.message));
@@ -204,20 +257,38 @@ function EntryForm({ t, kinds, date, entries, ledger, rateOn, save }) {
       {fields.includes('product') && (
         <Chips value={f.product} options={Object.keys(PRODUCTS)} label={(p) => t(`product_${p}`)} onChange={(p) => set('product', p)} />
       )}
-      {['birds', 'packets'].filter((k) => fields.includes(k)).map((k) => (
-        <label key={k}>{t(k)}
-          <div className="row">
-            {[1, 2, 3].map((n) => (
-              <button type="button" key={n} className={String(f[k]) === String(n) ? 'chip on' : 'chip'} onClick={() => set(k, n)}>{n}</button>
-            ))}
-            <input inputMode="numeric" value={f[k]} onChange={(e) => set(k, e.target.value)} />
-          </div>
-        </label>
-      ))}
-      {fields.includes('kg') && (
+      {['birds', 'packets'].filter((k) => fields.includes(k)).map((k) =>
+        // At the counter one customer takes 1, 2 or 3, so those are buttons; stock is a type-or-pick box.
+        kind === 'sale' ? (
+          <label key={k}>{t(k)}
+            <div className="row">
+              <Buttons123 value={f[k]} onPick={(n) => set(k, n)} />
+              <NumberBox value={f[k]} onChange={(v) => set(k, v)} />
+            </div>
+          </label>
+        ) : (
+          <label key={k}>{t(k)}
+            <NumberBox value={f[k]} onChange={(v) => set(k, v)} />
+          </label>
+        )
+      )}
+      {fields.includes('kg') && splitKg && (
+        <div className="kg-split">
+          <label>{t('kgWhole')}
+            <div className="row">
+              <Buttons123 value={f.kgWhole} onPick={(n) => set('kgWhole', n)} />
+              <NumberBox value={f.kgWhole} onChange={(v) => set('kgWhole', v)} />
+            </div>
+          </label>
+          <label>{t('grams')}
+            <NumberBox value={f.grams} step={50} max={999} onChange={(v) => set('grams', v)} />
+          </label>
+          {weight.kg !== '' && <p className="weight">= {weight.kg} kg</p>}
+        </div>
+      )}
+      {fields.includes('kg') && !splitKg && (
         <label>{t('kg')}
-          <input inputMode="decimal" list="kg-list" value={f.kg} onChange={(e) => set('kg', e.target.value)} />
-          <datalist id="kg-list">{kgChoices.map((v) => <option key={v} value={v} />)}</datalist>
+          <NumberBox decimal value={f.kg} onChange={(v) => set('kg', v)} />
         </label>
       )}
       {fields.includes('label') && (
@@ -252,6 +323,32 @@ function EntryForm({ t, kinds, date, entries, ledger, rateOn, save }) {
   );
 }
 
+// A box to type in, with ▲ ▼ inside it on the right to step the number up or down.
+// Drawn by the app because phone browsers do not show the built-in number arrows.
+function NumberBox({ value, onChange, step = 1, max = Infinity, decimal = false }) {
+  const bump = (dir) => {
+    const n = Number(value);
+    const base = String(value).trim() === '' || !Number.isFinite(n) ? (dir > 0 ? 0 : step) : n;
+    const next = Math.min(max, Math.max(0, Math.round((base + dir * step) * 1000) / 1000));
+    onChange(String(next));
+  };
+  return (
+    <span className="numbox">
+      <input inputMode={decimal ? 'decimal' : 'numeric'} value={value} onChange={(e) => onChange(e.target.value)} />
+      <span className="arrows">
+        <button type="button" tabIndex={-1} aria-label="up" onClick={() => bump(1)}>▲</button>
+        <button type="button" tabIndex={-1} aria-label="down" onClick={() => bump(-1)}>▼</button>
+      </span>
+    </span>
+  );
+}
+
+function Buttons123({ value, onPick }) {
+  return [1, 2, 3].map((n) => (
+    <button type="button" key={n} className={String(value) === String(n) ? 'chip on' : 'chip'} onClick={() => onPick(n)}>{n}</button>
+  ));
+}
+
 function Chips({ value, options, label, onChange }) {
   return (
     <div className="row">
@@ -262,14 +359,14 @@ function Chips({ value, options, label, onChange }) {
   );
 }
 
-function DayView({ t, worker, date, entries, ledger }) {
+function DayView({ t, lang, worker, date, entries, ledger }) {
   const [armed, setArmed] = useState(null);
   const day = ledger.days.find((d) => d.date === date);
   const todays = entries.filter((e) => normalizeEntry(e).date === date);
   const showRate = worker || SETTINGS.showRateToOwner;
   if (!day) return <p className="notice">{t('noEntries')}</p>;
 
-  const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(daySummary(day, t, { showRate: SETTINGS.showRateToOwner }))}`, '_blank');
+  const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(daySummary(day, t, { showRate: SETTINGS.showRateToOwner, lang }))}`, '_blank');
   const remove = (id) => {
     if (armed !== id) return setArmed(id);
     deleteDoc(doc(db, 'entries', id));

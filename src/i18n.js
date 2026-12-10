@@ -12,9 +12,11 @@ const en = {
   type_payout: 'Paid out', type_credit_paid: 'Credit paid back', type_opening: 'Opening', type_gpay_total: 'GPay total',
   type_written_total: 'Written total', type_rate: 'Rate',
   rateToday: "Today's rates", set: 'Set', perKg: '₹/kg', perPacket: '₹/packet',
-  ratesFirst: "Prices change every day. Enter today's rates before the first sale. Leave a box empty if it is not sold today.",
+  oneRate: 'Enter at least one rate', labelNeeded: 'Write what it was for',
   saveRates: 'Save rates', packets: 'Packets', notCounted: 'not counted (no stock entered)',
-  creditFromBefore: 'Paid back for credit from before these records', checkThis: 'Please check:', saveAnyway: 'Save anyway',
+  creditFromBefore: 'Paid back for credit from before these records',
+  kgWhole: 'Kg', grams: 'Grams',
+  gramsBad: 'Weight: kg must be a whole number and grams 0 to 999 (e.g. 2 kg 850 g)', checkThis: 'Please check:', saveAnyway: 'Save anyway',
   product_chicken: 'Chicken', product_meat: 'Meat', product_ellu: 'Ellu', product_masala: 'Masala',
   birds: 'Birds', kg: 'Weight (kg)', amount: 'Amount paid (₹)', amountOut: 'Amount (₹)', mode: 'Payment',
   mode_cash: 'Cash', mode_gpay: 'GPay', mode_credit: 'Credit',
@@ -30,6 +32,8 @@ const en = {
   importUpload: 'Upload', importDone: 'Imported', importAlready: 'Some CSV rows are already uploaded. Uploading again will count them twice.',
   exportCsv: 'Download all entries as CSV',
   summaryTitle: 'Accounts', summaryStock: 'Stock left',
+  summarySales: 'Sales', summaryCash: 'Cash', summaryCredit: 'Credit', summaryWritten: 'Written total',
+  start: 'Start', rateWord: 'rate', avg: 'average', openingCash: 'Opening cash', cashSales: 'Cash sales',
 };
 
 const ml = {
@@ -43,9 +47,11 @@ const ml = {
   type_payout: 'ചെലവ്', type_credit_paid: 'കടം തിരിച്ചു കിട്ടി', type_opening: 'തുടക്കം', type_gpay_total: 'ജി-പേ ആകെ',
   type_written_total: 'എഴുതിയ ആകെ', type_rate: 'വില',
   rateToday: 'ഇന്നത്തെ വില', set: 'മാറ്റുക', perKg: '₹/കിലോ', perPacket: '₹/പാക്കറ്റ്',
-  ratesFirst: 'വില എല്ലാ ദിവസവും മാറും. ആദ്യ വിൽപ്പനയ്ക്ക് മുൻപ് ഇന്നത്തെ വില ഇടുക. ഇന്ന് വിൽക്കാത്തതിന്റെ കള്ളി ഒഴിച്ചിടുക.',
+  oneRate: 'ഒരു വിലയെങ്കിലും ഇടുക', labelNeeded: 'എന്തിനാണെന്ന് എഴുതുക',
   saveRates: 'വില സേവ് ചെയ്യുക', packets: 'പാക്കറ്റ്', notCounted: 'എണ്ണിയിട്ടില്ല (സ്റ്റോക്ക് ചേർത്തിട്ടില്ല)',
-  creditFromBefore: 'ഈ കണക്കിന് മുൻപുള്ള കടം തിരിച്ചു കിട്ടിയത്', checkThis: 'ഒന്നു നോക്കുക:', saveAnyway: 'എന്നാലും സേവ് ചെയ്യുക',
+  creditFromBefore: 'ഈ കണക്കിന് മുൻപുള്ള കടം തിരിച്ചു കിട്ടിയത്',
+  kgWhole: 'കിലോ', grams: 'ഗ്രാം',
+  gramsBad: 'തൂക്കം: കിലോ മുഴുവൻ സംഖ്യ, ഗ്രാം 0 മുതൽ 999 വരെ (ഉദാ. 2 കിലോ 850 ഗ്രാം)', checkThis: 'ഒന്നു നോക്കുക:', saveAnyway: 'എന്നാലും സേവ് ചെയ്യുക',
   product_chicken: 'കോഴി', product_meat: 'പോത്ത്', product_ellu: 'എല്ല്', product_masala: 'മസാല',
   birds: 'എണ്ണം', kg: 'തൂക്കം (കിലോ)', amount: 'കിട്ടിയ തുക (₹)', amountOut: 'തുക (₹)', mode: 'പണം കിട്ടിയത്',
   mode_cash: 'ക്യാഷ്', mode_gpay: 'ജി-പേ', mode_credit: 'കടം',
@@ -61,6 +67,8 @@ const ml = {
   importUpload: 'അപ്‌ലോഡ്', importDone: 'ഇംപോർട്ട് ചെയ്തു', importAlready: 'ചില CSV വരികൾ നേരത്തെ അപ്‌ലോഡ് ചെയ്തതാണ്. വീണ്ടും ചെയ്താൽ രണ്ടു തവണ കൂട്ടും.',
   exportCsv: 'എല്ലാ എൻട്രികളും CSV ആയി ഡൗൺലോഡ് ചെയ്യുക',
   summaryTitle: 'കണക്ക്', summaryStock: 'ബാക്കി സ്റ്റോക്ക്',
+  summarySales: 'വിൽപ്പന', summaryCash: 'ക്യാഷ്', summaryCredit: 'കടം', summaryWritten: 'എഴുതിയ ആകെ',
+  start: 'തുടക്കം', rateWord: 'വില', avg: 'ശരാശരി', openingCash: 'തുടക്കത്തിലെ ക്യാഷ്', cashSales: 'ക്യാഷ് വിൽപ്പന',
 };
 
 export const LANGS = { en, ml };

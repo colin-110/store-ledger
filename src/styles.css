@@ -45,4 +45,16 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.45rem 0.3rem; border-bottom: 1px solid var(--line); }
 tbody tr { cursor: pointer; }
 .foot { text-align: center; }
-.rate-name { min-width: 5rem; }
+.rate-name { min-width: 8.5rem; }
+.strip { position: sticky; top: 0; z-index: 1; background: #fffbe8; border-bottom: 1px solid var(--line); padding: 0.5rem 1rem; display: grid; gap: 0.3rem; font-size: 0.9rem; }
+.strip th, .strip td { padding: 0.15rem 0.3rem; border: none; }
+.strip td:last-child { text-align: right; }
+.kg-split { display: grid; gap: 0.6rem; }
+.weight { margin: 0; font-weight: 700; }
+.numbox { position: relative; display: flex; flex: 1; min-width: 0; }
+.numbox input { flex: 1; padding-right: 3rem; }
+.numbox .arrows { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 2.8rem; display: grid; grid-template-rows: 1fr 1fr; border-left: 1px solid var(--line); }
+.numbox .arrows button { padding: 0; border: none; border-radius: 0; background: transparent; font-size: 0.9rem; line-height: 1; color: inherit; }
+.numbox .arrows button:first-child { border-bottom: 1px solid var(--line); border-top-right-radius: 0.5rem; }
+.numbox .arrows button:last-child { border-bottom-right-radius: 0.5rem; }
+.numbox .arrows button:active { background: var(--line); }
