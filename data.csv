@@ -1,0 +1,61 @@
+date,type,product,birds,packets,kg,amount,mode,customer,label,note
+1/12/2026,rate,chicken,,,,160,,,,rate written in the page corner
+1/12/2026,rate,meat,,,,460,,,,"written as 1 - 460: 1 kg at 460"
+1/12/2026,opening,,,,,9490,,,,opening cash
+1/12/2026,opening,chicken,47,,81.40,,,,,
+1/12/2026,sale,chicken,3,,6.050,960,,,,
+1/12/2026,sale,chicken,1,,2.050,320,,,,
+1/12/2026,sale,chicken,2,,5.100,810,,,,
+1/12/2026,sale,chicken,1,,2.500,400,,,,
+1/12/2026,sale,chicken,1,,2.850,450,,,,
+1/12/2026,sale,chicken,2,,4.400,700,,,,
+1/12/2026,sale,chicken,1,,2.500,400,,,,
+1/12/2026,sale,chicken,1,,2.200,350,,,,
+1/12/2026,sale,chicken,1,,1.900,300,,,,"check in book: read as 300 (the other 1.900 kg sale reads 280)"
+1/12/2026,sale,chicken,1,,2.200,350,,,,
+1/12/2026,sale,chicken,1,,1.800,290,,,,
+1/12/2026,sale,chicken,1,,2.400,380,,,,
+1/12/2026,sale,chicken,1,,2.050,320,,,,
+1/12/2026,sale,chicken,1,,2.350,370,,,,
+1/12/2026,sale,chicken,1,,2.050,320,,,,
+1/12/2026,sale,chicken,1,,1.850,290,,,,
+1/12/2026,sale,chicken,1,,1.900,280,,,,"check in book: read as 280; 1.900 kg at 160 would be 304"
+1/12/2026,sale,chicken,1,,2.050,320,,,,
+1/12/2026,sale,chicken,1,,2.050,320,,,,
+1/12/2026,sale,meat,,,1,460,,,,"written as 1 - 460"
+1/12/2026,sale,meat,,,1,460,,,,"written as 1 - 460"
+1/12/2026,payout,,,,,1000,,,,
+1/12/2026,payout,,,,,1000,,,,
+1/12/2026,payout,,,,,700,,,,
+1/12/2026,payout,,,,,150,,,,
+1/12/2026,payout,,,,,900,,,,
+1/12/2026,gpay_total,,,,,5500,,,,
+1/12/2026,written_total,chicken,23,,50.25,7930,,,sales,
+1/12/2026,written_total,chicken,24,,31.15,,,,closing,"24 from the next page (24 + 36)"
+1/12/2026,written_total,,,,,9090,,,cash,
+2/12/2026,rate,chicken,,,,160,,,,rate written in the page corner
+2/12/2026,delivery,chicken,36,,82,,,,,"103 - 21"
+2/12/2026,sale,chicken,1,,2.300,370,,,,
+2/12/2026,sale,chicken,1,,1.850,290,,,,
+2/12/2026,sale,chicken,1,,2.200,350,,,,
+2/12/2026,sale,chicken,2,,3.350,530,,,,
+2/12/2026,sale,chicken,1,,3.050,480,,,,
+2/12/2026,sale,chicken,1,,2.050,320,,,,
+2/12/2026,sale,chicken,1,,2.850,450,,,,
+2/12/2026,sale,chicken,1,,2.350,370,,,,"amount overwritten in the book"
+2/12/2026,sale,chicken,1,,2.400,380,,,,
+2/12/2026,sale,chicken,1,,2.650,420,,,,
+2/12/2026,sale,chicken,1,,2.100,330,,,,
+2/12/2026,sale,chicken,1,,2.100,330,,,,
+2/12/2026,sale,chicken,1,,1.850,290,,,,
+2/12/2026,sale,chicken,1,,2.200,350,,,,
+2/12/2026,sale,chicken,1,,1.700,270,,,,"check in book: written as 1 - 700; read as 1.700 kg (gives his 35 kg total)"
+2/12/2026,credit_paid,,,,,380,cash,Customer A,,"credit paid back, written at the top of the right page"
+2/12/2026,payout,,,,,3000,,,,
+2/12/2026,payout,,,,,1000,,,,
+2/12/2026,payout,,,,,700,,,,
+2/12/2026,payout,,,,,900,,,,
+2/12/2026,payout,,,,,190,,,,
+2/12/2026,written_total,chicken,16,,35,5530,,,sales,
+2/12/2026,written_total,chicken,,,78.15,,,,closing,
+2/12/2026,written_total,,,,,9210,,,cash,"check in book: 15000 - 5790 = 9210; handwriting could be 9280"

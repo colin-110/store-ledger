@@ -12,30 +12,29 @@ if (!rows.length) {
   process.exit(0);
 }
 
-const { days, rejected, creditBalances } = computeLedger(rows);
+const { days, rejected, creditBalances, creditFromBefore } = computeLedger(rows);
 const rs = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const pad = (s, n) => String(s).padEnd(n);
 const padL = (s, n) => String(s).padStart(n);
 
 console.log(`${rows.length} rows read from ${file}: ${rows.length - rejected.length} used, ${rejected.length} rejected\n`);
 
-const header = `${pad('date', 11)}${pad('product', 9)}${padL('sold', 18)}${padL('₹', 9)}${padL('₹/kg', 7)}${padL('left (birds, kg on paper)', 27)}${padL('cash in hand', 14)}`;
+// b = birds, pk = packets. kg left is a paper figure: birds are not re-weighed.
+const amountOf = (p, o) => (PRODUCTS[p].unit === 'packet' ? `${o.packets} pk` : PRODUCTS[p].live ? `${o.birds} b, ${o.kg} kg` : `${o.kg} kg`);
+const header = `${pad('date', 11)}${pad('product', 9)}${padL('sold', 18)}${padL('₹', 9)}${padL('₹/kg', 7)}${padL('left (kg on paper)', 22)}${padL('cash in hand', 14)}`;
 console.log(header);
 console.log('-'.repeat(header.length));
 for (const d of days) {
   let first = true;
   for (const [p, r] of Object.entries(d.products)) {
-    const active = r.sold.count || r.delivered.kg || d.open.stock[p].kg || r.close.kg;
-    if (!active) continue;
-    const live = PRODUCTS[p].live;
-    const sold = live ? `${r.sold.birds} b, ${r.sold.kg} kg` : `${r.sold.kg} kg`;
-    const left = live ? `${r.close.birds} b, ${r.close.kg} kg` : `${r.close.kg} kg`;
+    if (!r.active) continue;
+    const left = r.stockKnown ? amountOf(p, r.close) : 'not counted';
     console.log(
-      `${pad(first ? d.date : '', 11)}${pad(p, 9)}${padL(sold, 18)}${padL(r.sold.amount, 9)}${padL(r.sold.ratePerKg ?? '-', 7)}${padL(left, 27)}${padL(first ? rs(d.close.cash) : '', 14)}`
+      `${pad(first ? d.date : '', 11)}${pad(p, 9)}${padL(amountOf(p, r.sold), 18)}${padL(r.sold.amount, 9)}${padL(r.sold.ratePerKg ?? '-', 7)}${padL(left, 22)}${padL(first ? rs(d.close.cash) : '', 14)}`
     );
     first = false;
   }
-  if (first) console.log(`${pad(d.date, 11)}${pad('-', 9)}${padL('', 61)}${padL(rs(d.close.cash), 14)}`);
+  if (first) console.log(`${pad(d.date, 11)}${pad('-', 9)}${padL('', 56)}${padL(rs(d.close.cash), 14)}`);
 }
 
 const mismatches = days.flatMap((d) => d.mismatches.map((m) => ({ date: d.date, ...m })));
@@ -60,4 +59,9 @@ if (rejected.length) {
 if (creditBalances.length) {
   console.log('\nStill owed to the shop:');
   for (const c of creditBalances) console.log(`  ${pad(c.customer, 16)}${padL(rs(c.balance), 10)}`);
+}
+
+if (creditFromBefore.length) {
+  console.log('\nPaid back for credit from before these records:');
+  for (const c of creditFromBefore) console.log(`  ${pad(c.customer, 16)}${padL(rs(c.amount), 10)}`);
 }

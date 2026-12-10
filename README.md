@@ -1,0 +1,84 @@
+# Shop ledger for St. Joseph's Chicken Stall, Vallithode
+
+<!-- TODO: one paragraph in your own words: who Alex is, what he does every night today, and what this changes. Add the date of your visit. -->
+
+**Place:** St. Joseph's Chicken Stall, Vallithode
+**Person:** Alex, who runs the counter
+**Built:** 10–11 December 2026
+
+A phone-friendly website where Alex records stock, sales, dead birds, payouts and credit as the day goes. It works out the totals itself (cash in hand, stock left, who owes what), so the owner can see the day's accounts without the nightly phone call. Screens are in Malayalam or English, switched with one button.
+
+<!-- TODO: link to the 3-minute screen recording -->
+
+## What it does
+
+- **Entries during the day:** sale (chicken, mutton, meat or masala; cash, GPay or credit), stock received, dead birds, payouts, other income, credit paid back.
+- **Little typing:** weights are picked from his most common past values or typed; the amount is filled in from the day's rate and can be changed. The amount saved is always what the customer paid.
+- **Day's rate:** prices change every day, so before the first sale the Sale screen asks for each product's rate (₹/kg, masala ₹/packet), filled in with the last one. He can change a rate later in the day.
+- **Totals:** cash in hand, stock left (chicken in birds and kg, mutton and meat in kg, masala in packets), money owed per customer, all carried from day to day. Stock is counted for a product only once some stock of it has been entered; until then "left" shows as not counted.
+- **Credit:** a customer who pays back more than the records show they owe is settling a debt from before the records. That is listed on its own and does not count against their next credit sale.
+- **Owner:** opens the main address to see each day, the history and who owes money, without changing anything. Alex can also send the day's summary on WhatsApp.
+- **Old pages:** `data.csv` holds 20 days from Alex's notebook. `npm run report` recomputes every day and compares it with the totals he wrote by hand.
+
+## Run it
+
+```bash
+npm install
+npm test          # checks the calculations
+npm run report    # reads data.csv and prints every day's totals
+npm run dev       # the website, at http://localhost:5173
+```
+
+<!-- TODO: paste the real output of `npm run report` here once data.csv is filled in -->
+
+### Firebase setup (once)
+
+1. Create a project at console.firebase.google.com and add a **Web app**. Copy `.env.example` to `.env.local` and fill in the four values it shows.
+2. **Firestore Database** → create it → **Rules** tab → paste `firestore.rules` → Publish.
+3. Open `/alex` → **Import** → choose `data.csv` to load the old pages.
+
+### Who sees what
+
+There is no sign-in. The address decides the screens:
+
+- `/alex`: Alex's screens, to add, edit and delete entries.
+- `/` (the main address): the owner's screens, read-only.
+
+Anyone who has the site's address can open either one, so the address is shared only with Alex and the owner.
+
+### Deploy on Vercel
+
+Import the repo on vercel.com (Vite is detected automatically), add the four `VITE_FIREBASE_…` variables under Settings → Environment Variables, and deploy. `vercel.json` sends `/alex` to the app.
+
+## data.csv
+
+One row per line written in the notebook:
+
+| column | meaning |
+|---|---|
+| `date` | `2026-12-01` or `1/12/2026` |
+| `type` | `rate`, `opening`, `delivery`, `sale`, `death`, `other_income`, `payout`, `gpay_total`, `credit_paid`, `written_total` |
+| `product` | `chicken` (default), `mutton`, `meat`, `masala` |
+| `birds`, `packets`, `kg`, `amount` | numbers; leave empty if not written. `birds` is for chicken only, `packets` for masala only (masala has no kg). For `rate`, `amount` is the ₹/kg, or ₹/packet for masala |
+| `mode` | `cash` (default), `gpay`, `credit` |
+| `customer` | for credit; a label like "Customer A", never a real name |
+| `label` | what a payout or other income was for; for `written_total`: `sales`, `closing` or `cash` |
+| `note` | anything else |
+
+<!-- TODO: how and when you copied the 20 days, with Alex's permission -->
+
+## Settings
+
+At the top of `src/ledger.js`: the starting rate per product (used until Alex sets a day's rate), the sale size and price gap that make the app ask "Save anyway?", whether the owner sees the ₹/kg rate, and `kgDriftAlert`: the kg difference when the chicken runs out is always shown, and setting a number here flags anything beyond it.
+
+## What it gets wrong
+
+<!-- TODO: in your own words. Starting points:
+- kg left is only a paper figure: birds are never re-weighed, and a dead bird with no weight stays in it
+- it trusts whatever Alex types; a wrong entry gives a wrong total until he deletes it
+- the history view only shows chicken stock
+- the owner sees the numbers only as well as the entries are made during a rush -->
+
+## Built with
+
+React + Vite and Firebase Firestore (offline cache on), deployed on Vercel. All arithmetic is in `src/ledger.js`, which has no UI or database code so it can be tested on its own (`tests/ledger.test.js`).

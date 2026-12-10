@@ -1,7 +1,7 @@
 // Reads a CSV file's text into objects keyed by the header row.
 // Handles quoted fields, Windows line endings and blank lines. Rows starting with # are comments.
 // Each row keeps its line number so errors can point at the exact line in data.csv.
-export const COLUMNS = ['date', 'type', 'product', 'birds', 'kg', 'amount', 'mode', 'customer', 'label', 'note'];
+export const COLUMNS = ['date', 'type', 'product', 'birds', 'packets', 'kg', 'amount', 'mode', 'customer', 'label', 'note'];
 
 export function parseCsv(text) {
   text = text.replace(/^﻿/, '');
