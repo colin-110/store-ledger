@@ -1,0 +1,63 @@
+// Every label on screen, in English and Malayalam.
+// DRAFT Malayalam: check every line with Alex and fix anything that reads oddly.
+// The third product is always "Meat" in English; Malayalam uses the shop signboard's word.
+const en = {
+  appName: 'Shop ledger',
+  language: 'മലയാളം',
+  signIn: 'Sign in', signOut: 'Sign out', email: 'Email', password: 'Password',
+  notConfigured: 'Firebase keys are missing. Copy .env.example to .env.local and fill it in.',
+  noRole: 'This account has no role yet. Ask the owner to add it in Firebase (users collection).',
+  loading: 'Loading…',
+  date: 'Date', today: 'Today',
+  tab_sale: 'Sale', tab_stock: 'Stock', tab_money: 'Money', tab_today: 'Day', tab_history: 'History', tab_credit: 'Credit', tab_import: 'Import',
+  type_sale: 'Sale', type_delivery: 'Stock received', type_death: 'Died', type_other_income: 'Other income',
+  type_payout: 'Paid out', type_credit_paid: 'Credit paid back', type_opening: 'Opening', type_gpay_total: 'GPay total',
+  type_written_total: 'Written total',
+  product_chicken: 'Chicken', product_mutton: 'Mutton', product_meat: 'Meat',
+  birds: 'Birds', kg: 'Weight (kg)', amount: 'Amount paid (₹)', amountOut: 'Amount (₹)', mode: 'Payment',
+  mode_cash: 'Cash', mode_gpay: 'GPay', mode_credit: 'Credit',
+  customer: 'Customer', label: 'What for', note: 'Note',
+  suggested: 'usual price', save: 'Save', saved: 'Saved', fixThese: 'Please fix:',
+  sold: 'Sold', received: 'Received', died: 'Died', left: 'Left', onPaper: 'on paper', rate: '₹/kg',
+  cashInHand: 'Cash in hand', otherIncome: 'Other income', paidOut: 'Paid out', creditGiven: 'Credit given',
+  creditPaid: 'Credit paid back', creditOutstanding: 'Total owed to shop', gpay: 'GPay',
+  noEntries: 'Nothing entered for this day yet.', entries: 'Entries', delete: 'Delete', confirmDelete: 'Tap again to delete',
+  sendWhatsApp: 'Send to owner on WhatsApp', checks: 'To check',
+  owes: 'Owes', nobodyOwes: 'Nobody owes the shop money.',
+  importTitle: 'Import old ledger pages (data.csv)', importRows: 'rows', importRejected: 'rejected',
+  importUpload: 'Upload', importDone: 'Imported', importAlready: 'Some CSV rows are already uploaded. Uploading again will count them twice.',
+  exportCsv: 'Download all entries as CSV',
+  summaryTitle: 'Accounts', summaryStock: 'Stock left',
+};
+
+const ml = {
+  appName: 'കട കണക്ക്',
+  language: 'English',
+  signIn: 'ലോഗിൻ', signOut: 'ലോഗൗട്ട്', email: 'ഇമെയിൽ', password: 'പാസ്‌വേഡ്',
+  notConfigured: 'Firebase കീകൾ ഇല്ല. .env.example നോക്കി .env.local ഉണ്ടാക്കുക.',
+  noRole: 'ഈ അക്കൗണ്ടിന് റോൾ ഇല്ല. ഉടമയോട് ചേർക്കാൻ പറയുക.',
+  loading: 'ലോഡ് ചെയ്യുന്നു…',
+  date: 'തീയതി', today: 'ഇന്ന്',
+  tab_sale: 'വിൽപ്പന', tab_stock: 'സ്റ്റോക്ക്', tab_money: 'പണം', tab_today: 'ദിവസം', tab_history: 'പഴയത്', tab_credit: 'കടം', tab_import: 'ഇംപോർട്ട്',
+  type_sale: 'വിൽപ്പന', type_delivery: 'വന്ന സ്റ്റോക്ക്', type_death: 'ചത്തത്', type_other_income: 'മറ്റു വരവ്',
+  type_payout: 'ചെലവ്', type_credit_paid: 'കടം തിരിച്ചു കിട്ടി', type_opening: 'തുടക്കം', type_gpay_total: 'ജി-പേ ആകെ',
+  type_written_total: 'എഴുതിയ ആകെ',
+  product_chicken: 'കോഴി', product_mutton: 'ആട്', product_meat: 'പോത്ത്',
+  birds: 'എണ്ണം', kg: 'തൂക്കം (കിലോ)', amount: 'കിട്ടിയ തുക (₹)', amountOut: 'തുക (₹)', mode: 'പണം കിട്ടിയത്',
+  mode_cash: 'ക്യാഷ്', mode_gpay: 'ജി-പേ', mode_credit: 'കടം',
+  customer: 'ആള്', label: 'എന്തിന്', note: 'കുറിപ്പ്',
+  suggested: 'സാധാരണ വില', save: 'സേവ്', saved: 'സേവ് ചെയ്തു', fixThese: 'ഇത് ശരിയാക്കുക:',
+  sold: 'വിറ്റത്', received: 'വന്നത്', died: 'ചത്തത്', left: 'ബാക്കി', onPaper: 'കണക്കിൽ', rate: '₹/കിലോ',
+  cashInHand: 'കയ്യിലുള്ള ക്യാഷ്', otherIncome: 'മറ്റു വരവ്', paidOut: 'ചെലവ്', creditGiven: 'കടം കൊടുത്തത്',
+  creditPaid: 'കടം തിരിച്ചു കിട്ടിയത്', creditOutstanding: 'ആകെ കിട്ടാനുള്ള കടം', gpay: 'ജി-പേ',
+  noEntries: 'ഈ ദിവസം ഒന്നും എഴുതിയിട്ടില്ല.', entries: 'എൻട്രികൾ', delete: 'കളയുക', confirmDelete: 'കളയാൻ വീണ്ടും തൊടുക',
+  sendWhatsApp: 'ഉടമയ്ക്ക് വാട്സാപ്പിൽ അയയ്ക്കുക', checks: 'നോക്കേണ്ടത്',
+  owes: 'കിട്ടാനുള്ളത്', nobodyOwes: 'ആരും കടം തരാനില്ല.',
+  importTitle: 'പഴയ കണക്ക് ഇംപോർട്ട് ചെയ്യുക (data.csv)', importRows: 'വരികൾ', importRejected: 'തെറ്റിയവ',
+  importUpload: 'അപ്‌ലോഡ്', importDone: 'ഇംപോർട്ട് ചെയ്തു', importAlready: 'ചില CSV വരികൾ നേരത്തെ അപ്‌ലോഡ് ചെയ്തതാണ്. വീണ്ടും ചെയ്താൽ രണ്ടു തവണ കൂട്ടും.',
+  exportCsv: 'എല്ലാ എൻട്രികളും CSV ആയി ഡൗൺലോഡ് ചെയ്യുക',
+  summaryTitle: 'കണക്ക്', summaryStock: 'ബാക്കി സ്റ്റോക്ക്',
+};
+
+export const LANGS = { en, ml };
+export const makeT = (lang) => (key) => LANGS[lang]?.[key] ?? en[key] ?? key;
