@@ -1,0 +1,14 @@
+# The assignment brief stays out of the public repo
+*.docx
+.~lock*
+
+# Unblurred originals: commit only the blurred copies
+photos/
+shop-photos/
+
+# Build output and dependencies
+node_modules/
+dist/
+
+# Firebase keys for local runs (copy .env.example)
+.env.local
