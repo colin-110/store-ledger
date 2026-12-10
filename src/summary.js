@@ -37,6 +37,8 @@ export function daySummary(day, t, { showRate = false, lang = 'en' } = {}) {
     }
     if (r.died.birds) lines.push(`− ${t('died')}: ${r.died.birds} ${t('birds')}`);
     if (r.stockKnown) lines.push(`= ${t('left')}: *${q(r.close)}*${PRODUCTS[p].unit === 'kg' ? ` (${t('onPaper')})` : ''}`);
+    // The birds ran out today: the kg left on paper is the real weight difference of the batch.
+    if (r.drift !== null) lines.push(`${t('weightDiff')}: ${r.drift > 0 ? '+' : ''}${r.drift} kg`);
     lines.push('');
   }
 

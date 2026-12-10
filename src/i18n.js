@@ -10,7 +10,8 @@ const en = {
   tab_sale: 'Sale', tab_stock: 'Stock', tab_money: 'Money', tab_today: 'Day', tab_history: 'History', tab_credit: 'Credit', tab_import: 'Import',
   type_sale: 'Sale', type_delivery: 'Stock received', type_death: 'Died', type_other_income: 'Other income',
   type_payout: 'Paid out', type_credit_paid: 'Credit paid back', type_opening: 'Opening', type_gpay_total: 'GPay total',
-  type_written_total: 'Written total', type_rate: 'Rate',
+  type_written_total: 'Written total', type_rate: 'Rate', type_count: 'Correct stock',
+  paperNow: 'On paper now', change: 'Change', noChange: 'no change', stockChanged: 'Stock changed',
   rateToday: "Today's rates", set: 'Set', perKg: '₹/kg', perPacket: '₹/packet',
   oneRate: 'Enter at least one rate', labelNeeded: 'Write what it was for',
   saveRates: 'Save rates', packets: 'Packets', notCounted: 'not counted (no stock entered)',
@@ -33,7 +34,7 @@ const en = {
   exportCsv: 'Download all entries as CSV',
   summaryTitle: 'Accounts', summaryStock: 'Stock left',
   summarySales: 'Sales', summaryCash: 'Cash', summaryCredit: 'Credit', summaryWritten: 'Written total',
-  start: 'Start', rateWord: 'rate', avg: 'average', openingCash: 'Opening cash', cashSales: 'Cash sales',
+  start: 'Start', weightDiff: 'Weight difference', rateWord: 'rate', avg: 'average', openingCash: 'Opening cash', cashSales: 'Cash sales',
 };
 
 const ml = {
@@ -45,7 +46,8 @@ const ml = {
   tab_sale: 'വിൽപ്പന', tab_stock: 'സ്റ്റോക്ക്', tab_money: 'പണം', tab_today: 'ദിവസം', tab_history: 'പഴയത്', tab_credit: 'കടം', tab_import: 'ഇംപോർട്ട്',
   type_sale: 'വിൽപ്പന', type_delivery: 'വന്ന സ്റ്റോക്ക്', type_death: 'ചത്തത്', type_other_income: 'മറ്റു വരവ്',
   type_payout: 'ചെലവ്', type_credit_paid: 'കടം തിരിച്ചു കിട്ടി', type_opening: 'തുടക്കം', type_gpay_total: 'ജി-പേ ആകെ',
-  type_written_total: 'എഴുതിയ ആകെ', type_rate: 'വില',
+  type_written_total: 'എഴുതിയ ആകെ', type_rate: 'വില', type_count: 'സ്റ്റോക്ക് ശരിയാക്കുക',
+  paperNow: 'ഇപ്പോൾ കണക്കിൽ', change: 'മാറ്റം', noChange: 'മാറ്റമില്ല', stockChanged: 'സ്റ്റോക്ക് മാറ്റി',
   rateToday: 'ഇന്നത്തെ വില', set: 'മാറ്റുക', perKg: '₹/കിലോ', perPacket: '₹/പാക്കറ്റ്',
   oneRate: 'ഒരു വിലയെങ്കിലും ഇടുക', labelNeeded: 'എന്തിനാണെന്ന് എഴുതുക',
   saveRates: 'വില സേവ് ചെയ്യുക', packets: 'പാക്കറ്റ്', notCounted: 'എണ്ണിയിട്ടില്ല (സ്റ്റോക്ക് ചേർത്തിട്ടില്ല)',
@@ -68,7 +70,7 @@ const ml = {
   exportCsv: 'എല്ലാ എൻട്രികളും CSV ആയി ഡൗൺലോഡ് ചെയ്യുക',
   summaryTitle: 'കണക്ക്', summaryStock: 'ബാക്കി സ്റ്റോക്ക്',
   summarySales: 'വിൽപ്പന', summaryCash: 'ക്യാഷ്', summaryCredit: 'കടം', summaryWritten: 'എഴുതിയ ആകെ',
-  start: 'തുടക്കം', rateWord: 'വില', avg: 'ശരാശരി', openingCash: 'തുടക്കത്തിലെ ക്യാഷ്', cashSales: 'ക്യാഷ് വിൽപ്പന',
+  start: 'തുടക്കം', weightDiff: 'തൂക്ക വ്യത്യാസം', rateWord: 'വില', avg: 'ശരാശരി', openingCash: 'തുടക്കത്തിലെ ക്യാഷ്', cashSales: 'ക്യാഷ് വിൽപ്പന',
 };
 
 export const LANGS = { en, ml };

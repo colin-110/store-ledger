@@ -57,7 +57,7 @@ One row per line written in the notebook:
 | column | meaning |
 |---|---|
 | `date` | `2026-12-01` or `1/12/2026` |
-| `type` | `rate`, `opening`, `delivery`, `sale`, `death`, `other_income`, `payout`, `gpay_total`, `credit_paid`, `written_total` |
+| `type` | `rate`, `opening`, `delivery`, `sale`, `death`, `other_income`, `payout`, `gpay_total`, `credit_paid`, `written_total`, `count` (a stock correction: what Alex actually has at that point; an empty field stays as it was) |
 | `product` | `chicken` (default), `meat`, `ellu`, `masala` |
 | `birds`, `packets`, `kg`, `amount` | numbers; leave empty if not written. `birds` is for chicken only, `packets` for masala only (masala has no kg). For `rate`, `amount` is the ₹/kg, or ₹/packet for masala |
 | `mode` | `cash` (default), `gpay`, `credit` |

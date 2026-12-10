@@ -37,6 +37,7 @@ export const TYPES = [
   'gpay_total',    // old ledger pages: the day's GPay total, taken out of the cash count
   'credit_paid',   // a customer paying back what they owe
   'written_total', // a total Alex wrote by hand, kept to compare against
+  'count',         // Alex's correction: the stock he actually has now (birds, kg or packets); any field left empty is unchanged
 ];
 export const MODES = ['cash', 'gpay', 'credit'];
 
@@ -77,10 +78,12 @@ export function toDate(v) {
 export function normalizeEntry(raw) {
   const type = toText(raw.type)?.toLowerCase() ?? null;
   const product = toText(raw.product)?.toLowerCase() ?? null;
-  const usesProduct = ['rate', 'opening', 'delivery', 'sale', 'death', 'written_total'].includes(type);
+  const usesProduct = ['rate', 'opening', 'delivery', 'sale', 'death', 'written_total', 'count'].includes(type);
   return {
     ...(raw.id ? { id: raw.id } : {}),
     ...(raw.line ? { line: raw.line } : {}),
+    // Order within the day: the app passes the time it was saved; CSV rows use their line number.
+    ...(typeof raw.order === 'number' ? { order: raw.order } : {}),
     date: toDate(raw.date),
     type,
     // An opening row without a product is the opening cash.
@@ -201,6 +204,21 @@ export function checkEntry(e, { rate } = {}) {
       amount(1);
       if (e.mode && !['cash', 'gpay'].includes(e.mode)) err('mode', 'paid back by cash or gpay');
       break;
+    case 'count': {
+      if (!e.product) err('product', 'which product was counted?');
+      if (live) {
+        if (has('birds') && (!Number.isInteger(e.birds) || e.birds < 0)) err('birds', 'birds must be a whole number, 0 or more');
+      } else if (has('birds') && e.birds !== 0) err('birds', `${e.product} is not counted in birds`);
+      if (packet) {
+        noKg();
+        if (has('packets') && (!Number.isInteger(e.packets) || e.packets < 0)) err('packets', 'packets must be a whole number, 0 or more');
+      } else {
+        if (has('packets') && e.packets !== 0) err('packets', `${e.product} is not counted in packets`);
+        if (has('kg') && e.kg < 0) err('kg', 'kg must be 0 or more');
+      }
+      if (!has('birds') && !has('kg') && !has('packets')) err('kg', 'nothing was counted');
+      break;
+    }
     case 'written_total':
       if (!['sales', 'closing', 'cash'].includes(e.label)) err('label', 'label must be "sales", "closing" or "cash"');
       break;
@@ -266,6 +284,11 @@ export function computeLedger(rawEntries) {
     if (!byDate.has(e.date)) byDate.set(e.date, []);
     byDate.get(e.date).push(e);
   }
+  // Within a day, entries are taken in the order they were made, so a stock correction
+  // applies to what was on paper at that moment.
+  const when = (e) => [e.order ?? 0, e.line ?? 0];
+  for (const list of byDate.values())
+    list.sort((a, b) => when(a)[0] - when(b)[0] || when(a)[1] - when(b)[1]);
   const dates = [...byDate.keys()].sort();
 
   let cash = null;
@@ -291,7 +314,7 @@ export function computeLedger(rawEntries) {
     }
     if (!stock) stock = emptyStock();
     for (const o of of('opening').filter((e) => e.product)) stock[o.product] = { birds: o.birds ?? 0, packets: o.packets ?? 0, kg: o.kg ?? 0 };
-    for (const e of list) if (e.type === 'opening' || e.type === 'delivery') counted.add(e.product);
+    for (const e of list) if (['opening', 'delivery', 'count'].includes(e.type)) counted.add(e.product);
 
     const open = { cash, stock: structuredClone(stock) };
     const products = {};
@@ -314,19 +337,31 @@ export function computeLedger(rawEntries) {
         died: { birds: sum(died, 'birds'), kg: kg3(sum(died, 'kg')), kgUnknown: died.filter((d) => d.kg === null).length },
       };
       const before = stock[p];
-      row.close = {
-        birds: before.birds + row.delivered.birds - row.sold.birds - row.died.birds,
-        packets: before.packets + row.delivered.packets - row.sold.packets,
-        kg: kg3(before.kg + row.delivered.kg - row.sold.kg - row.died.kg),
-      };
+      // Walk the day in order. A "count" entry replaces the paper stock with what Alex actually has,
+      // and the change is kept so the Day screen can show it.
+      let run = { ...before };
+      row.changes = [];
+      for (const e of list) {
+        if (e.product !== p) continue;
+        const sign = e.type === 'delivery' ? 1 : e.type === 'sale' || e.type === 'death' ? -1 : 0;
+        if (sign) run = { birds: run.birds + sign * (e.birds ?? 0), packets: run.packets + sign * (e.packets ?? 0), kg: kg3(run.kg + sign * (e.kg ?? 0)) };
+        if (e.type === 'count') {
+          const now = { birds: e.birds ?? run.birds, packets: e.packets ?? run.packets, kg: e.kg ?? run.kg };
+          row.changes.push({ from: run, to: now, diff: { birds: now.birds - run.birds, packets: now.packets - run.packets, kg: kg3(now.kg - run.kg) }, line: e.line, id: e.id });
+          run = now;
+        }
+      }
+      row.close = { birds: run.birds, packets: run.packets, kg: kg3(run.kg) };
       row.stockKnown = counted.has(p);
       // Worth showing: anything sold or received today, or stock still on hand.
-      row.active = Boolean(row.sold.count || row.died.birds || (row.stockKnown && (row.delivered.birds || row.delivered.packets
+      row.active = Boolean(row.sold.count || row.died.birds || row.changes.length || (row.stockKnown && (row.delivered.birds || row.delivered.packets
         || row.delivered.kg || before.birds || before.packets || before.kg || row.close.birds || row.close.packets || row.close.kg)));
       if (row.stockKnown && row.sold.kgMissing) flags.push(`${p}: ${row.sold.kgMissing} sale(s) without kg, so kg left is too high by that much`);
       if (row.stockKnown && byPacket(p) && row.close.packets < 0) flags.push(`${p}: more packets sold than were in stock (${row.close.packets})`);
       if (row.died.kgUnknown) flags.push(`${p}: ${row.died.kgUnknown} dead bird(s) without kg, so kg left is too high by that much`);
       if (row.stockKnown && PRODUCTS[p].live && row.close.birds < 0) flags.push(`${p}: more birds sold than were in stock (${row.close.birds})`);
+      if (row.stockKnown && PRODUCTS[p].live && row.close.birds > 0 && row.close.kg < 0)
+        flags.push(`${p}: ${row.close.birds} bird(s) left but the paper kg is below 0 (${row.close.kg} kg)`);
       // When the last bird is sold, whatever kg is left on paper is the batch's real weight drift.
       row.drift = null;
       if (row.stockKnown && PRODUCTS[p].live && row.close.birds === 0 && before.birds + row.delivered.birds > 0) {

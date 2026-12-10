@@ -197,3 +197,47 @@ test('common values come out most frequent first', () => {
   const entries = [2.05, 2.2, 2.05, 1.9, 2.05, 2.2].map((kg) => row({ type: 'sale', birds: 1, kg, amount: 1 }));
   assert.deepEqual(commonValues(entries, 'kg').slice(0, 2), [2.05, 2.2]);
 });
+
+test('birds still left but paper kg below 0 is flagged', () => {
+  const { days } = computeLedger([
+    row({ type: 'opening', amount: 0 }),
+    row({ type: 'opening', product: 'chicken', birds: 3, kg: 4 }),
+    row({ type: 'sale', birds: 2, kg: 4.3, amount: 690 }),
+  ]);
+  assert.equal(days[0].products.chicken.close.kg, -0.3);
+  assert.ok(days[0].flags.some((f) => /below 0/.test(f)));
+});
+
+test('a stock correction replaces the paper stock at that moment, and the change is kept', () => {
+  const { days } = computeLedger([
+    row({ type: 'opening', amount: 0, line: 1 }),
+    row({ type: 'opening', product: 'chicken', birds: 10, kg: 20, line: 2 }),
+    row({ type: 'sale', birds: 2, kg: 4, amount: 640, line: 3 }),
+    row({ type: 'count', product: 'chicken', birds: 8, kg: 15.5, line: 4 }), // paper said 8 birds, 16 kg
+    row({ type: 'sale', birds: 1, kg: 2, amount: 320, line: 5 }),            // after the correction
+    row({ type: 'count', product: 'masala', packets: 5, line: 6 }),           // masala had nothing on paper
+    row({ type: 'count', product: 'meat', kg: 2, line: 7 }),
+  ]);
+  const c = days[0].products.chicken;
+  assert.deepEqual(c.changes.map((x) => x.diff), [{ birds: 0, packets: 0, kg: -0.5 }]);
+  assert.deepEqual([c.close.birds, c.close.kg], [7, 13.5]);
+  assert.equal(days[0].products.masala.close.packets, 5);
+  assert.equal(days[0].products.meat.stockKnown, true);
+  assert.equal(days[0].products.meat.close.kg, 2);
+});
+
+test('a correction with only kg keeps the birds, and the order of entries decides', () => {
+  const entries = [
+    row({ type: 'opening', amount: 0, order: 1 }),
+    row({ type: 'opening', product: 'chicken', birds: 5, kg: 10, order: 2 }),
+    row({ type: 'count', product: 'chicken', kg: 9, order: 4 }),
+    row({ type: 'sale', birds: 1, kg: 2, amount: 320, order: 3 }), // made before the count
+  ];
+  const c = computeLedger(entries).days[0].products.chicken;
+  assert.deepEqual(c.changes[0].diff, { birds: 0, packets: 0, kg: 1 }); // paper 8 kg after the sale, counted 9
+  assert.deepEqual([c.close.birds, c.close.kg], [4, 9]);
+  const bad = (o) => checkEntry(normalizeEntry(row({ type: 'count', ...o }))).errors.map((e) => e.field);
+  assert.deepEqual(bad({ product: 'chicken' }), ['kg']);           // nothing counted
+  assert.deepEqual(bad({ product: 'masala', kg: 1 }), ['kg']);     // masala has no kg
+  assert.deepEqual(bad({ product: 'meat', birds: 2, kg: 1 }), ['birds']);
+});

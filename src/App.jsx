@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
 import { configured, db } from './firebase.js';
 import { makeT } from './i18n.js';
@@ -39,7 +39,14 @@ function Main({ t, lang }) {
     () =>
       onSnapshot(
         collection(db, 'entries'),
-        (snap) => setEntries(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+        (snap) =>
+          setEntries(
+            snap.docs.map((d) => {
+              // serverTimestamps 'estimate': an entry saved offline still has a time, so the day's order is right.
+              const data = d.data({ serverTimestamps: 'estimate' });
+              return { id: d.id, ...data, order: data.createdAt?.toMillis?.() ?? null };
+            })
+          ),
         (err) => setError(err.code)
       ),
     []
@@ -55,7 +62,8 @@ function Shop({ t, lang, worker, entries }) {
   const [date, setDate] = useState(todayIso());
   const ledger = useMemo(() => computeLedger(entries), [entries]);
   const rateOn = useMemo(() => rateLookup(entries), [entries]);
-  const save = (entry) => addDoc(collection(db, 'entries'), { ...entry, createdAt: serverTimestamp(), source: 'app' });
+  // "order" is worked out from createdAt when reading, so it is not stored.
+  const save = ({ order, ...entry }) => addDoc(collection(db, 'entries'), { ...entry, createdAt: serverTimestamp(), source: 'app' });
   const formProps = { t, date, entries, ledger, rateOn, save };
   // Prices change daily: on Alex's screens, the first thing each morning is today's rates.
   // Nothing else is shown until they are saved. The owner's screens never ask.
@@ -76,7 +84,7 @@ function Shop({ t, lang, worker, entries }) {
       {['sale', 'stock', 'money'].includes(tab) && <DayStrip t={t} date={date} ledger={ledger} rateOn={rateOn} />}
       {tab === 'sale' && <RateBox t={t} date={date} entries={entries} rateOn={rateOn} save={save} first={false} />}
       {tab === 'sale' && <EntryForm {...formProps} kinds={['sale']} />}
-      {tab === 'stock' && <EntryForm {...formProps} kinds={['delivery', 'death']} />}
+      {tab === 'stock' && <EntryForm {...formProps} kinds={['delivery', 'death', 'count']} />}
       {tab === 'money' && <EntryForm {...formProps} kinds={['payout', 'other_income', 'credit_paid']} />}
       {tab === 'today' && <DayView t={t} lang={lang} worker={worker} date={date} entries={entries} ledger={ledger} />}
       {tab === 'history' && <History t={t} ledger={ledger} open={(d) => { setDate(d); setTab('today'); }} />}
@@ -172,6 +180,7 @@ const FIELDS = {
   sale: ['product', 'birds', 'packets', 'kg', 'amount', 'mode', 'customer'],
   delivery: ['product', 'birds', 'packets', 'kg', 'note'],
   death: ['birds', 'kg', 'note'],
+  count: ['product', 'birds', 'packets', 'kg', 'note'],
   payout: ['label', 'amount'],
   other_income: ['label', 'amount'],
   credit_paid: ['customer', 'amount', 'mode'],
@@ -214,6 +223,15 @@ function EntryForm({ t, kinds, date, entries, ledger, rateOn, save }) {
     for (const e of entries) if (e.customer) names.add(e.customer);
     return [...names].sort();
   }, [entries, ledger]);
+
+  // Correct stock: the boxes start at what is on paper now, and Alex changes them to what he actually has.
+  const paper = paperStock(ledger, date, product);
+  useEffect(() => {
+    if (kind === 'count') setF((old) => ({ ...old, birds: String(paper.birds), kg: String(paper.kg), packets: String(paper.packets) }));
+  }, [kind, product, date, ledger]);
+  const countDiff = kind === 'count'
+    ? { birds: Number(f.birds || 0) - paper.birds, packets: Number(f.packets || 0) - paper.packets, kg: Math.round((Number(f.kg || 0) - paper.kg) * 1000) / 1000 }
+    : null;
 
   const suggestion = kind === 'sale' ? suggestAmount(Number(unit === 'packet' ? f.packets : weight.kg), rateOn(date, product), unit) : null;
   useEffect(() => {
@@ -312,6 +330,9 @@ function EntryForm({ t, kinds, date, entries, ledger, rateOn, save }) {
           <input inputMode="numeric" value={f.amount} onChange={(e) => { setAmountTouched(true); set('amount', e.target.value); }} />
         </label>
       )}
+      {kind === 'count' && (
+        <p className="weight">{t('paperNow')}: {quantity(product, paper, t)}<br />{t('change')}: {changeText(product, countDiff, t)}</p>
+      )}
       {fields.includes('note') && (
         <label>{t('note')}<input value={f.note} onChange={(e) => set('note', e.target.value)} /></label>
       )}
@@ -341,6 +362,22 @@ function NumberBox({ value, onChange, step = 1, max = Infinity, decimal = false 
       </span>
     </span>
   );
+}
+
+// What is on paper for a product right now: the day's closing figure, or the last day's if nothing is entered yet.
+function paperStock(ledger, date, p) {
+  const day = ledger.days.find((d) => d.date === date) ?? ledger.days.filter((d) => d.date < date).at(-1);
+  return day ? day.products[p].close : { birds: 0, packets: 0, kg: 0 };
+}
+
+// "+1 bird, −0.65 kg", or "no change".
+function changeText(p, d, t) {
+  const sign = (n) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`);
+  const parts = [];
+  if (PRODUCTS[p].live && d.birds) parts.push(`${sign(d.birds)} ${t('birds')}`);
+  if (PRODUCTS[p].unit === 'packet' && d.packets) parts.push(`${sign(d.packets)} ${t('packets')}`);
+  if (PRODUCTS[p].unit === 'kg' && d.kg) parts.push(`${sign(d.kg)} kg`);
+  return parts.length ? parts.join(', ') : t('noChange');
 }
 
 function Buttons123({ value, onPick }) {
@@ -388,6 +425,9 @@ function DayView({ t, lang, worker, date, entries, ledger }) {
                 <dt>{t('sold')}</dt><dd>{q(r.sold)} = {rs(r.sold.amount)}</dd>
                 {showRate && r.sold.ratePerKg && <><dt>{t('rate')}</dt><dd>{r.sold.ratePerKg}</dd></>}
                 {r.died.birds > 0 && <><dt>{t('died')}</dt><dd>{r.died.birds}</dd></>}
+                {r.changes.map((c, i) => (
+                  <Fragment key={i}><dt>{t('stockChanged')}</dt><dd>{quantity(p, c.from, t)} → {quantity(p, c.to, t)} ({changeText(p, c.diff, t)})</dd></Fragment>
+                ))}
                 <dt>{t('left')}</dt>
                 <dd>{!r.stockKnown ? <small>{t('notCounted')}</small>
                   : PRODUCTS[p].unit === 'kg' ? <>{q(r.close)} <small>({t('onPaper')})</small></> : q(r.close)}</dd>
@@ -493,7 +533,7 @@ function Import({ t, entries }) {
     for (let i = 0; i < good.length; i += 400) {
       const batch = writeBatch(db);
       for (const e of good.slice(i, i + 400)) {
-        const { id, ...data } = e;
+        const { id, order, ...data } = e;
         batch.set(doc(collection(db, 'entries')), { ...data, createdAt: serverTimestamp(), source: 'csv' });
       }
       await batch.commit();
