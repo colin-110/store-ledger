@@ -117,7 +117,7 @@ test('credit sale: the customer box appears and is required; the Credit tab then
   expect(lastSaved(store)).toMatchObject({ type: 'sale', mode: 'credit', customer: 'Customer B', amount: 320 });
   expect(strip().getByText('Cash in hand: ₹1,000')).toBeTruthy(); // credit is not cash
 
-  await u.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Credit' }));
+  await u.click(screen.getByRole('button', { name: 'Money' })); // who owes is under Money
   expect(screen.getByText('Customer B')).toBeTruthy();
   expect(screen.getByText('₹320')).toBeTruthy();
 });
@@ -238,7 +238,8 @@ test('the date picker shows an earlier day; History opens a day', async () => {
     ...morning,
   ]);
   render(<App store={store} worker />);
-  await u.click(screen.getByRole('button', { name: 'History' }));
+  await u.click(screen.getByRole('button', { name: 'Day' }));
+  await u.click(screen.getByText('History')); // the fold under the day
   const rows = screen.getAllByRole('row').slice(1);
   expect(rows.map((r) => r.cells[0].textContent)).toEqual(['01-01', '12-31']); // newest first
   expect(within(rows[1]).getByText('₹400')).toBeTruthy();
@@ -262,7 +263,7 @@ test('a day with nothing entered says so', async () => {
   const u = user();
   render(<App store={fakeStore([{ date: '2025-12-31', type: 'opening', amount: 500 }])} worker={false} />);
   expect(screen.getByText('Nothing entered for this day yet.')).toBeTruthy();
-  await u.click(screen.getByRole('button', { name: 'History' }));
+  await u.click(screen.getByText('History')); // the fold under the day
   expect(screen.getAllByRole('row')).toHaveLength(2);
 });
 
@@ -272,7 +273,7 @@ test('flags on a day show a ⚠ in History and a list on the Day screen', async 
   await u.click(screen.getByRole('button', { name: 'Day' }));
   expect(screen.getByText('To check')).toBeTruthy();
   expect(screen.getByText(/no opening cash/)).toBeTruthy();
-  await u.click(screen.getByRole('button', { name: 'History' }));
+  await u.click(screen.getByText('History')); // the fold under the day
   expect(screen.getByText('⚠')).toBeTruthy();
 });
 
@@ -281,7 +282,8 @@ test('import: data.csv is checked, previewed and uploaded as CSV rows', async ()
   const u = user();
   const store = fakeStore(morning);
   render(<App store={store} worker />);
-  await u.click(screen.getByRole('button', { name: 'Import' }));
+  await u.click(screen.getByRole('button', { name: 'Settings' }));
+  await u.click(screen.getByText('Import'));
   const text = readFileSync(join(process.cwd(), '..', 'data.csv'), 'utf8');
   const rows = text.trim().split('\n').length - 1;
   await u.upload(document.querySelector('input[type=file]'), new File([text], 'data.csv', { type: 'text/csv' }));
@@ -299,7 +301,8 @@ test('import: bad rows are listed with their line, and a second upload is warned
   const u = user();
   const store = fakeStore([...morning, { type: 'payout', amount: 1, source: 'csv', line: 2 }]);
   render(<App store={store} worker />);
-  await u.click(screen.getByRole('button', { name: 'Import' }));
+  await u.click(screen.getByRole('button', { name: 'Settings' }));
+  await u.click(screen.getByText('Import'));
   const csv = 'date,type,amount\n2026-01-01,payout,5\nyesterday,payout,5\n';
   await u.upload(document.querySelector('input[type=file]'), new File([csv], 'x.csv', { type: 'text/csv' }));
   expect(await screen.findByText('2 rows, 1 rejected')).toBeTruthy();
@@ -316,7 +319,8 @@ test('export: every entry is downloaded as a CSV file named with today\'s date',
   URL.revokeObjectURL = vi.fn();
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { clicked.push(this.download); });
   render(<App store={fakeStore(morning)} worker />);
-  await u.click(screen.getByRole('button', { name: 'Import' }));
+  await u.click(screen.getByRole('button', { name: 'Settings' }));
+  await u.click(screen.getByText('Import'));
   await u.click(screen.getByRole('button', { name: 'Download all entries as CSV' }));
   expect(clicked).toEqual([`ledger-${TODAY}.csv`]);
   const blob = URL.createObjectURL.mock.calls[0][0];

@@ -1,13 +1,16 @@
-// One day: totals per product, money, checks, the WhatsApp button, and the day's entries (Alex can delete them).
+// One day: totals per product, money, checks, the WhatsApp button, and the day's entries (Alex can fix or delete them).
 import { Fragment, useState } from 'react';
 import { normalizeEntry } from '../core/ledger.js';
 import { changeText, quantity, rupees } from '../core/format.js';
 import { daySummary } from '../core/message.js';
 import { useStore } from './StoreContext.js';
+import EntryForm, { editable } from './EntryForm.jsx';
 
-export default function DayView({ t, lang, worker, date, entries, ledger, settings }) {
+export default function DayView({ t, lang, worker, date, entries, ledger, settings, rateOn, save }) {
   const store = useStore();
   const [armed, setArmed] = useState(null);
+  const [editing, setEditing] = useState(null); // the id of the entry being fixed
+  const [problem, setProblem] = useState('');
   const day = ledger.days.find((d) => d.date === date);
   const todays = entries.filter((e) => normalizeEntry(e).date === date);
   const showRate = worker || settings.showRateToOwner;
@@ -18,6 +21,12 @@ export default function DayView({ t, lang, worker, date, entries, ledger, settin
     if (armed !== id) return setArmed(id);
     store.deleteEntry(id);
     setArmed(null);
+  };
+  // Not awaited: with no signal the change is kept on the phone and sent later.
+  const change = (id, fields) => {
+    setProblem('');
+    store.updateEntry(id, fields).catch((err) => setProblem(err.message));
+    setEditing(null);
   };
 
   return (
@@ -74,12 +83,22 @@ export default function DayView({ t, lang, worker, date, entries, ledger, settin
             ].filter(Boolean);
             return (
               <li key={raw.id}>
-                <span>{parts.join(' · ')}</span>
-                {worker && <button className="ghost" onClick={() => remove(raw.id)}>{armed === raw.id ? t('confirmDelete') : t('delete')}</button>}
+                <div className="entry">
+                  <span>{parts.join(' · ')}</span>
+                  {worker && editable(e.type) && editing !== raw.id && (
+                    <button className="ghost" onClick={() => { setEditing(raw.id); setArmed(null); }}>{t('edit')}</button>
+                  )}
+                  {worker && <button className="ghost" onClick={() => remove(raw.id)}>{armed === raw.id ? t('confirmDelete') : t('delete')}</button>}
+                </div>
+                {editing === raw.id && (
+                  <EntryForm t={t} kinds={[e.type]} date={date} entries={entries} ledger={ledger} rateOn={rateOn} save={save} settings={settings}
+                    title={`${t('edit')}: ${t(`type_${e.type}`)}`} editing={raw} onSave={(fields) => change(raw.id, fields)} onCancel={() => setEditing(null)} />
+                )}
               </li>
             );
           })}
         </ul>
+        {problem && <div className="error">{problem}</div>}
       </div>
     </>
   );

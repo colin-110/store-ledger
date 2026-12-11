@@ -6,7 +6,7 @@ import { useStore } from './StoreContext.js';
 // The day's rate per product, filled in with the last rate set. Before the day's first sale (first = true)
 // Alex saves all of them with one button; after that each one can be changed on its own,
 // in a closed fold (folded = true) that opens when tapped.
-export default function RateBox({ t, date, entries, rateOn, save, settings, first, folded = false }) {
+export default function RateBox({ t, date, entries, rateOn, save, settings, first, folded = false, bare = false }) {
   const ids = productIds(t.products); // hidden products are not sold, so they need no rate
   const store = useStore();
   const current = (p) => rateOn(date, p) ?? '';
@@ -67,7 +67,7 @@ export default function RateBox({ t, date, entries, rateOn, save, settings, firs
 
   return (
     <div className="card">
-      <strong>{t('rateToday')}</strong>
+      {!bare && <strong>{t('rateToday')}</strong>}
       {boxes}
       {first && <button type="button" className="primary" onClick={setAll}>{t('saveRates')}</button>}
       {flash && <p className="ok">{flash}</p>}

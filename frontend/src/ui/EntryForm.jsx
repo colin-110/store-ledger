@@ -1,4 +1,5 @@
 // The Sale, Stock and Money forms. Each kind of entry shows only the boxes it needs.
+// The same form fixes an entry already saved (editing = that entry): it opens filled in, and Save changes it.
 import { useEffect, useMemo, useState } from 'react';
 import { checkEntry, commonValues, normalizeEntry, stockOn, suggestAmount } from '../core/ledger.js';
 import { productIds } from '../core/products.js';
@@ -17,10 +18,27 @@ const FIELDS = {
 };
 const blank = { product: 'chicken', birds: '', packets: '', kg: '', kgWhole: '', grams: '', amount: '', mode: 'cash', customer: '', label: '', note: '' };
 
-export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, save, settings, title, help }) {
-  const [kind, setKind] = useState(kinds[0]);
-  const [f, setF] = useState(blank);
-  const [amountTouched, setAmountTouched] = useState(false);
+// The kinds of entry that come from these forms, so they can be fixed with them too.
+export const editable = (type) => Object.hasOwn(FIELDS, type);
+// What a fixed entry changes: every detail, never its kind or day.
+export const DETAILS = ['product', 'birds', 'packets', 'kg', 'amount', 'mode', 'customer', 'label', 'note'];
+
+// The boxes, filled in from a saved entry. A sale's kg is split back into kg and grams.
+function fromEntry(raw) {
+  const e = normalizeEntry(raw);
+  const text = (v) => (v === null ? '' : String(v));
+  const grams = e.kg === null ? '' : Math.round((e.kg - Math.floor(e.kg)) * 1000);
+  return {
+    ...blank, product: e.product ?? blank.product, birds: text(e.birds), packets: text(e.packets), kg: text(e.kg),
+    kgWhole: e.kg === null ? '' : String(Math.floor(e.kg)), grams: grams ? String(grams) : '', amount: text(e.amount),
+    mode: e.mode ?? blank.mode, customer: e.customer ?? '', label: e.label ?? '', note: e.note ?? '',
+  };
+}
+
+export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, save, settings, title, help, editing, onSave, onCancel }) {
+  const [kind, setKind] = useState(editing ? editing.type : kinds[0]);
+  const [f, setF] = useState(() => (editing ? fromEntry(editing) : blank));
+  const [amountTouched, setAmountTouched] = useState(Boolean(editing)); // keep the amount Alex had saved
   const [errors, setErrors] = useState([]);
   const [flash, setFlash] = useState('');
   const [confirm, setConfirm] = useState(null); // the entry waiting for "Save anyway", and why
@@ -50,7 +68,7 @@ export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, sav
   // Correct stock: the boxes start at what is on paper now, and Alex changes them to what he actually has.
   const paper = stockOn(ledger, date, product);
   useEffect(() => {
-    if (kind === 'count') setF((old) => ({ ...old, birds: String(paper.birds), kg: String(paper.kg), packets: String(paper.packets) }));
+    if (kind === 'count' && !editing) setF((old) => ({ ...old, birds: String(paper.birds), kg: String(paper.kg), packets: String(paper.packets) }));
   }, [kind, product, date, ledger]);
   const countDiff = kind === 'count'
     ? { birds: Number(f.birds || 0) - paper.birds, packets: Number(f.packets || 0) - paper.packets, kg: Math.round((Number(f.kg || 0) - paper.kg) * 1000) / 1000 }
@@ -81,6 +99,10 @@ export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, sav
     const toConfirm = check.warnings.filter((w) => w.confirm);
     if (toConfirm.length && confirm?.key !== key) return setConfirm({ key, messages: toConfirm.map((w) => w.message) });
     setConfirm(null);
+    if (editing) {
+      onSave(Object.fromEntries(DETAILS.map((k) => [k, entry[k]])));
+      return;
+    }
     // Not awaited: with no signal the entry is kept on the phone and sent later.
     save(entry).catch((err) => setErrors([err.message]));
     setF({ ...blank, product: f.product, mode: kind === 'credit_paid' ? 'cash' : f.mode === 'credit' ? 'cash' : f.mode });
@@ -156,7 +178,7 @@ export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, sav
           <input inputMode="numeric" value={f.amount} onChange={(e) => { setAmountTouched(true); set('amount', e.target.value); }} />
         </label>
       )}
-      {kind === 'count' && (
+      {kind === 'count' && !editing && (
         <p className="weight">{t('paperNow')}: {quantity(product, paper, t)}<br />{t('change')}: {changeText(product, countDiff, t)}</p>
       )}
       {fields.includes('note') && (
@@ -166,6 +188,7 @@ export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, sav
       {confirm && <div className="warn">{t('checkThis')}<ul>{confirm.messages.map((x) => <li key={x}>{x}</li>)}</ul></div>}
       {flash && <p className="ok">{flash}</p>}
       <button className="primary">{confirm ? t('saveAnyway') : t('save')}</button>
+      {editing && <button type="button" onClick={onCancel}>{t('cancel')}</button>}
     </form>
   );
 }

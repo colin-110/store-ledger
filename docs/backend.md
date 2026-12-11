@@ -98,4 +98,4 @@ If the server should also work out the totals (for a report, or to send the What
 
 ## Moving the data
 
-On the Import tab, "Download all entries as CSV" gives every entry; `POST /entries/import` takes them back in.
+In Settings → Import, "Download all entries as CSV" gives every entry; `POST /entries/import` takes them back in.

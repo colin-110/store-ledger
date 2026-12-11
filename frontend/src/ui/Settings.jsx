@@ -1,24 +1,37 @@
 // Settings: put every figure right in one place, for starting fresh or after days not entered.
 // Opening cash for the day, stock as it really is, credit from before the app, the day's rates,
-// the products sold (add, rename, hide), and the shop settings (saved in the database, so they apply on every phone).
+// the products sold (add, rename, hide), the shop settings (saved in the database, so they apply on every phone)
+// and the CSV import. A short list: tapping a row opens that one and closes the others.
 import { useEffect, useState } from 'react';
 import { checkEntry, EDITABLE_SETTINGS, normalizeEntry } from '../core/ledger.js';
 import { useStore } from './StoreContext.js';
 import EntryForm from './EntryForm.jsx';
 import RateBox from './RateBox.jsx';
 import Products from './Products.jsx';
+import Import from './Import.jsx';
 
 export default function Settings(props) {
   const { t, date, entries, rateOn, save, settings } = props;
   return (
-    <>
-      <OpeningCash t={t} date={date} entries={entries} save={save} />
-      <EntryForm {...props} kinds={['count']} title={t('type_count')} help={t('stockHelp')} />
-      <EntryForm {...props} kinds={['credit_old']} title={t('type_credit_old')} help={t('oldCreditHelp')} />
-      <RateBox t={t} date={date} entries={entries} rateOn={rateOn} save={save} settings={settings} first={false} />
-      <Products t={t} entries={entries} />
-      <ShopSettings t={t} settings={settings} />
-    </>
+    <div className="sections">
+      <Section title={t('openingCash')}><OpeningCash t={t} date={date} entries={entries} save={save} /></Section>
+      <Section title={t('type_count')}><EntryForm {...props} kinds={['count']} help={t('stockHelp')} /></Section>
+      <Section title={t('type_credit_old')}><EntryForm {...props} kinds={['credit_old']} help={t('oldCreditHelp')} /></Section>
+      <Section title={t('rateToday')}><RateBox t={t} date={date} entries={entries} rateOn={rateOn} save={save} settings={settings} first={false} bare /></Section>
+      <Section title={t('products')}><Products t={t} entries={entries} /></Section>
+      <Section title={t('shopSettings')}><ShopSettings t={t} settings={settings} /></Section>
+      <Section title={t('tab_import')}><Import t={t} entries={entries} settings={settings} /></Section>
+    </div>
+  );
+}
+
+// One row of the list. Rows share a name, so the browser keeps only one of them open.
+function Section({ title, children }) {
+  return (
+    <details name="settings" className="card section">
+      <summary><strong>{title}</strong></summary>
+      {children}
+    </details>
   );
 }
 
@@ -42,7 +55,6 @@ function OpeningCash({ t, date, entries, save }) {
 
   return (
     <form className="card" onSubmit={submit}>
-      <strong>{t('openingCash')}</strong>
       <small>{t('openingCashHelp')}</small>
       <label>{t('amountOut')}<input inputMode="numeric" value={value} onChange={(e) => { setMessage(null); setValue(e.target.value); }} /></label>
       {message && <p className={message.bad ? 'error' : 'ok'}>{message.text}</p>}
@@ -88,7 +100,6 @@ function ShopSettings({ t, settings }) {
 
   return (
     <form className="card" onSubmit={submit}>
-      <strong>{t('shopSettings')}</strong>
       <label>{labels.shopName}<input value={f.shopName} onChange={(e) => set('shopName', e.target.value)} /></label>
       <label className="check"><input type="checkbox" checked={f.showRateToOwner} onChange={(e) => set('showRateToOwner', e.target.checked)} /> {t('ownerSeesRate')}</label>
       <strong>{t('warnLimits')}</strong>

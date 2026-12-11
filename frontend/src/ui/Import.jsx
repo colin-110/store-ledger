@@ -31,7 +31,7 @@ export default function Import({ t, entries, settings }) {
 
   return (
     <div className="card">
-      <h3>{t('importTitle')}</h3>
+      <small>{t('importTitle')}</small>
       <input type="file" accept=".csv,text/csv" onChange={(e) => e.target.files[0] && read(e.target.files[0])} />
       {preview && (
         <>

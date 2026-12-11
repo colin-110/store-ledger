@@ -32,6 +32,14 @@ test.afterEach(() => {
 const writes = async (request) => (await request.get(`${API}/__log`)).json();
 const tab = (page, name) => page.getByRole('navigation').getByRole('button', { name, exact: true });
 const strip = (page) => page.locator('.strip');
+// Settings is the ⚙ in the header: a list of rows, one open at a time.
+const settingsButton = (page) => page.getByRole('button', { name: 'Settings' });
+async function openSection(page, name) {
+  const section = page.locator('details.section').filter({ has: page.locator('summary', { hasText: name }) });
+  await section.locator('summary').click();
+  await expect(section).toHaveAttribute('open', '');
+  return section;
+}
 
 test('morning: rates first, then a sale in kg and grams is saved to the backend', async ({ page, request }) => {
   await request.post(`${API}/__reset`, { data: { entries: morning.slice(0, 2) } });
@@ -83,26 +91,28 @@ test('owner: read-only screens show what Alex entered', async ({ page, request }
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 2 })).toContainText('₹1,640');
   await expect(tab(page, 'Sale')).toHaveCount(0);
-  await expect(tab(page, 'Settings')).toHaveCount(0);
+  await expect(settingsButton(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
-  await tab(page, 'History').click();
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+  await page.getByText('History', { exact: true }).click();
   await expect(page.getByRole('row').nth(1)).toContainText('₹640');
 });
 
-test('Settings: opening cash and old credit, seen on the Credit tab', async ({ page, request }) => {
+test('Settings: opening cash and old credit, seen under Money', async ({ page, request }) => {
   await request.post(`${API}/__reset`, { data: { entries: [{ date: TODAY, type: 'rate', product: 'chicken', amount: 160 }] } });
   await page.goto('/alex');
-  await tab(page, 'Settings').click();
-  const cash = page.locator('.card', { has: page.getByText('Opening cash', { exact: true }) });
+  await settingsButton(page).click();
+  const cash = await openSection(page, 'Opening cash');
   await cash.getByRole('textbox').fill('2500');
   await cash.getByRole('button', { name: 'Save' }).click();
 
-  const credit = page.locator('.card', { has: page.locator('strong', { hasText: 'Old credit' }) });
+  const credit = await openSection(page, 'Old credit');
+  await expect(cash).not.toHaveAttribute('open', ''); // one row open at a time
   await credit.getByLabel('Customer').fill('Customer C');
   await credit.getByLabel(/Amount owed/).fill('1200');
   await credit.getByRole('button', { name: 'Save' }).click();
 
-  await tab(page, 'Credit').click();
+  await tab(page, 'Money').click();
   await expect(page.getByRole('row', { name: /Customer C/ })).toContainText('₹1,200');
   await tab(page, 'Sale').click();
   await expect(strip(page)).toContainText('Cash in hand: ₹2,500');
@@ -111,9 +121,10 @@ test('Settings: opening cash and old credit, seen on the Credit tab', async ({ p
 
 test('Settings: the shop name is saved to the backend and used in the WhatsApp message', async ({ page, request }) => {
   await page.goto('/alex');
-  await tab(page, 'Settings').click();
-  await page.getByLabel(/Shop name/).fill('Test Stall');
-  await page.locator('.card', { hasText: 'Shop settings' }).getByRole('button', { name: 'Save' }).click();
+  await settingsButton(page).click();
+  const shop = await openSection(page, 'Shop settings');
+  await shop.getByLabel(/Shop name/).fill('Test Stall');
+  await shop.getByRole('button', { name: 'Save' }).click();
   await expect.poll(async () => (await request.get(`${API}/settings`)).json()).toMatchObject({ shopName: 'Test Stall' });
 
   await page.evaluate(() => { window.open = (url) => { window.__opened = url; }; });
@@ -141,16 +152,28 @@ test('Malayalam: the switch changes the labels and is remembered after a reload'
   await expect(tab(page, 'വിൽപ്പന')).toBeVisible();
 });
 
-test('every tab fits the phone screen: nothing sticks out sideways, in either language', async ({ page }) => {
+test('every tab and every Settings row fits the phone screen, in either language; the menu is one line', async ({ page }) => {
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   for (const lang of ['en', 'ml']) {
     await page.addInitScript((l) => localStorage.setItem('lang', l), lang);
     await page.goto('/alex');
-    const names = await page.getByRole('navigation').getByRole('button').allTextContents();
-    expect(names.length).toBe(8);
+    const buttons = page.getByRole('navigation').getByRole('button');
+    const names = await buttons.allTextContents();
+    expect(names.length).toBe(4);
+    // All four on one line, and no word broken over two lines
+    const boxes = await buttons.evaluateAll((list) => list.map((b) => ({ top: b.getBoundingClientRect().top, lines: Math.round(b.scrollHeight / parseFloat(getComputedStyle(b).lineHeight)) })));
+    expect(new Set(boxes.map((b) => Math.round(b.top))).size, `${lang}: tabs on one line`).toBe(1);
+    expect(boxes.every((b) => b.lines <= 2 && b.lines >= 1)).toBe(true);
     for (const name of names) {
       await tab(page, name).click();
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow, `${lang} "${name}" is ${overflow}px wider than the screen`).toBeLessThanOrEqual(0);
+      expect(await overflow(), `${lang} "${name}" is wider than the screen`).toBeLessThanOrEqual(0);
+    }
+    await page.locator('header .gear').click();
+    const rows = page.locator('details.section > summary');
+    expect(await rows.count()).toBe(7);
+    for (let i = 0; i < 7; i++) {
+      await rows.nth(i).click();
+      expect(await overflow(), `${lang} Settings row ${i + 1} is wider than the screen`).toBeLessThanOrEqual(0);
     }
   }
 });
@@ -170,8 +193,8 @@ test('the backend being down is shown on the page', async ({ page }) => {
 
 test('Settings: add eggs, give them a rate, sell some, and see the stock go down', async ({ page, request }) => {
   await page.goto('/alex');
-  await tab(page, 'Settings').click();
-  const card = page.locator('.card', { has: page.locator('strong', { hasText: /^Products$/ }) });
+  await settingsButton(page).click();
+  const card = await openSection(page, 'Products');
   await card.getByRole('button', { name: 'Add a product' }).click();
   await card.getByLabel('Name in Malayalam').fill('മുട്ട');
   await card.getByLabel('Name in English').fill('Eggs');
@@ -181,11 +204,11 @@ test('Settings: add eggs, give them a rate, sell some, and see the stock go down
   await expect.poll(async () => (await (await request.get(`${API}/settings`)).json()).products?.eggs?.unit).toBe('packet');
 
   // Stock and rate, from Settings
-  const stock = page.locator('form', { has: page.locator('strong', { hasText: 'Correct stock' }) });
+  const stock = await openSection(page, 'Correct stock');
   await stock.getByRole('button', { name: 'Eggs' }).click();
   await stock.locator('label', { hasText: /^egg/ }).getByRole('textbox').fill('90');
   await stock.getByRole('button', { name: 'Save' }).click();
-  const rates = page.locator('.card', { has: page.locator('strong', { hasText: "Today's rates" }) });
+  const rates = await openSection(page, "Today's rates");
   const eggRow = rates.locator('.row', { hasText: 'Eggs' });
   await eggRow.getByRole('textbox').fill('7');
   await eggRow.getByRole('button').click();
@@ -201,4 +224,22 @@ test('Settings: add eggs, give them a rate, sell some, and see the stock go down
   await expect(strip(page)).toContainText('Left 78 egg');
   const log = await writes(request);
   expect(log.filter((w) => w.path === '/entries').map((w) => w.body.type)).toEqual(['count', 'rate', 'sale']);
+});
+
+test('a wrong entry is fixed from the Day tab: Edit opens it filled in, Save changes it', async ({ page, request }) => {
+  await request.post(`${API}/__reset`, { data: { entries: [...morning, { date: TODAY, type: 'sale', product: 'chicken', birds: 1, kg: 1.5, amount: 240, mode: 'cash' }] } });
+  await page.goto('/alex');
+  await tab(page, 'Day').click();
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(1); // only the sale: rates and opening are changed in Settings
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const form = page.locator('.entries form');
+  await expect(form.getByLabel(/Amount paid/)).toHaveValue('240');
+  await form.getByLabel(/Amount paid/).fill('250');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.locator('.entries')).toContainText('₹250');
+  await expect(page.getByRole('heading', { level: 2 })).toContainText('₹1,250');
+  const log = await writes(request);
+  expect(log.map((w) => w.method)).toEqual(['PATCH']);
+  expect(log[0].body).toMatchObject({ amount: 250, kg: 1.5, birds: 1, mode: 'cash' });
 });

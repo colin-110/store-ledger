@@ -116,7 +116,6 @@ export default function Products({ t, entries }) {
 
   return (
     <div className="card">
-      <strong>{t('products')}</strong>
       <ul className="products">
         {Object.keys(products).map((id) => (
           <li key={id}>

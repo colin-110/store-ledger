@@ -72,7 +72,7 @@ test('old credit: adds to what the customer owes, not to sales or cash', async (
   expect(lastSaved(store)).toMatchObject({ type: 'credit_old', customer: 'Customer C', amount: 1200 });
   await stripSays(u, 'Cash in hand: ₹1,000');
 
-  await u.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Credit' }));
+  await u.click(screen.getByRole('button', { name: 'Money' })); // who owes is under Money
   expect(screen.getByText('Customer C')).toBeTruthy();
   expect(screen.getByText('₹1,200')).toBeTruthy();
   await u.click(screen.getByRole('button', { name: 'Day' }));
@@ -203,7 +203,7 @@ test('starting from scratch: empty database → rates → opening cash, stock, o
   expect(strip().getByText('Left 28 Birds, 60.5 kg')).toBeTruthy();
   expect(strip().getByText('Cash in hand: ₹2,820')).toBeTruthy();
 
-  await u.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Credit' }));
+  await u.click(screen.getByRole('button', { name: 'Money' })); // who owes is under Money
   expect(screen.getByText('Customer B')).toBeTruthy();
   expect(store.all().map((e) => e.type)).toEqual(['rate', 'opening', 'count', 'credit_old', 'sale']);
 });

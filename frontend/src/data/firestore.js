@@ -43,7 +43,7 @@ export const addEntry = (entry) => addDoc(entries(), { ...entry, createdAt: serv
 export const updateEntry = (id, fields) => updateDoc(doc(db, 'entries', id), fields);
 export const deleteEntry = (id) => deleteDoc(doc(db, 'entries', id));
 
-// Many entries at once (Import tab). Firestore takes at most 500 writes in one batch.
+// Many entries at once (Settings → Import). Firestore takes at most 500 writes in one batch.
 export async function importEntries(list) {
   for (let i = 0; i < list.length; i += 400) {
     const batch = writeBatch(db);
