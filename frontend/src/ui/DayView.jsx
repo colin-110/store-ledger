@@ -1,6 +1,6 @@
 // One day, in three boxes: the cash in hand, the stock per product and the money; then the checks,
 // the WhatsApp button and the day's entries. Alex taps an entry to fix or delete it.
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { normalizeEntry } from '../core/ledger.js';
 import { changeText, quantity, rupees } from '../core/format.js';
 import { daySummary } from '../core/message.js';
@@ -53,34 +53,50 @@ export default function DayView({ t, lang, worker, date, entries, ledger, settin
         </ul></div>
       )}
 
-      <div className="card">
-        <strong>{t('tab_stock')}</strong>
-        {Object.entries(day.products).map(([p, r]) => {
-          if (!r.active) return null;
-          const q = (o) => quantity(p, o, t);
-          return (
-            <div key={p} className="product">
+      <h3 className="section-title">{t('tab_stock')}</h3>
+      {Object.entries(day.products).map(([p, r]) => {
+        if (!r.active) return null;
+        const unit = t.products[p]?.unit;
+        // "15 birds, 32 kg" shows as two lines, so the big figures stay readable on a phone.
+        const lines = (o) => quantity(p, o, t).split(', ').map((x) => <span key={x}>{x}</span>);
+        const notes = [
+          (r.delivered.kg > 0 || r.delivered.packets > 0) && `${t('received')} ${quantity(p, r.delivered, t)}`,
+          r.died.birds > 0 && `${t('died')} ${r.died.birds}`,
+          ...r.changes.map((c) => `${t('stockChanged')} ${changeText(p, c.diff, t)}`),
+        ].filter(Boolean);
+        return (
+          <div key={p} className="card tile">
+            <div className="tile-head">
               <h3>{t(`product_${p}`)}</h3>
-              <dl>
-                {(r.delivered.kg > 0 || r.delivered.packets > 0) && <><dt>{t('received')}</dt><dd>{q(r.delivered)}</dd></>}
-                <dt>{t('sold')}</dt><dd>{q(r.sold)} = {rupees(r.sold.amount)}</dd>
-                {showRate && r.sold.ratePerKg && <><dt>{t('rate')}</dt><dd>{r.sold.ratePerKg}</dd></>}
-                {r.died.birds > 0 && <><dt>{t('died')}</dt><dd>{r.died.birds}</dd></>}
-                {r.changes.map((c, i) => (
-                  <Fragment key={i}><dt>{t('stockChanged')}</dt><dd>{quantity(p, c.from, t)} → {quantity(p, c.to, t)} ({changeText(p, c.diff, t)})</dd></Fragment>
-                ))}
-                <dt>{t('left')}</dt>
-                <dd>{!r.stockKnown ? <small>{t('notCounted')}</small>
-                  : t.products[p]?.unit === 'kg' ? <>{q(r.close)} <small>({t('onPaper')})</small></> : q(r.close)}</dd>
-              </dl>
+              {showRate && r.sold.ratePerKg && <small>₹{r.sold.ratePerKg}/{t(`per_${p}`).replace(/^₹\//, '')}</small>}
             </div>
-          );
-        })}
-      </div>
+            <div className="figures">
+              <div className="figure left">
+                <small>{t('left')}</small>
+                {!r.stockKnown ? <span className="muted">{t('notCounted')}</span> : <strong>{lines(r.close)}</strong>}
+                {r.stockKnown && unit === 'kg' && <small>{t('onPaper')}</small>}
+              </div>
+              <div className="figure">
+                <small>{t('sold')}</small>
+                <strong>{lines(r.sold)}</strong>
+                <small>{rupees(r.sold.amount)}</small>
+              </div>
+            </div>
+            {notes.length > 0 && <div className="notes">{notes.map((n) => <span key={n}>{n}</span>)}</div>}
+          </div>
+        );
+      })}
 
+      <h3 className="section-title">{t('tab_money')}</h3>
       <div className="card">
-        <strong>{t('tab_money')}</strong>
-        <dl>{money.map(([label, n]) => <Fragment key={label}><dt>{label}</dt><dd>{rupees(n)}</dd></Fragment>)}</dl>
+        <div className="figures">
+          {money.filter(([label]) => label !== t('creditOutstanding')).map(([label, n]) => (
+            <div key={label} className="figure"><small>{label}</small><strong>{rupees(n)}</strong></div>
+          ))}
+        </div>
+        {day.creditOutstanding > 0 && (
+          <div className="owed"><span>{t('creditOutstanding')}</span><strong>{rupees(day.creditOutstanding)}</strong></div>
+        )}
       </div>
 
       {worker && <button className="primary wide" onClick={whatsapp}>{t('sendWhatsApp')}</button>}

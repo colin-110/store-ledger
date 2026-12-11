@@ -151,7 +151,10 @@ test('owner sees added products on the Day screen with their own names', () => {
   const store = fakeStore([...morning, { type: 'count', product: 'eggs', packets: 30 }, { type: 'sale', product: 'eggs', packets: 6, amount: 42 }], { products: { eggs } });
   render(<App store={store} worker={false} />);
   expect(screen.getByRole('heading', { name: 'Eggs' })).toBeTruthy();
-  expect(screen.getByText('6 egg = ₹42')).toBeTruthy();
+  const tile = screen.getByRole('heading', { name: 'Eggs' }).closest('.tile');
+  expect(within(tile).getByText('6 egg')).toBeTruthy(); // sold
+  expect(within(tile).getByText('₹42')).toBeTruthy();
+  expect(within(tile).getByText('24 egg')).toBeTruthy(); // left
 });
 
 test('Malayalam: added products use their Malayalam names', () => {

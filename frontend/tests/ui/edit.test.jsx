@@ -131,3 +131,19 @@ test('Delete inside an opened entry needs a second tap', async () => {
   expect(store.deleteEntry).toHaveBeenCalledWith('e4');
   expect(document.querySelector('.entries form')).toBeNull();
 });
+
+test('Day money: figures that are ₹0 are left out; "owed to shop" shows only when someone owes', async () => {
+  const u = user();
+  const { unmount } = render(<App store={fakeStore([...morning, sale])} worker />);
+  await openDay(u);
+  const labels = () => [...document.querySelectorAll('.card .figures .figure small:first-child')].map((x) => x.textContent);
+  expect(labels()).toContain('Cash');
+  expect(labels()).not.toContain('Other income');
+  expect(document.querySelector('.owed')).toBeNull();
+  unmount();
+
+  render(<App store={fakeStore([...morning, { ...sale, mode: 'credit', customer: 'Customer B' }])} worker />);
+  await openDay(u);
+  expect(labels()).toContain('Credit given');
+  expect(document.querySelector('.owed').textContent).toContain('₹240');
+});

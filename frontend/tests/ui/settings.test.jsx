@@ -154,11 +154,11 @@ test('owner does not see ₹/kg when it is turned off; the WhatsApp message uses
   const u = user();
   const entries = [...morning, { type: 'sale', product: 'chicken', birds: 1, kg: 2, amount: 320 }];
   const { unmount } = render(<App store={fakeStore(entries, { showRateToOwner: false })} worker={false} />);
-  expect(screen.queryByText('₹/kg', { selector: 'dt' })).toBeNull();
+  expect(screen.queryByText('₹160/kg')).toBeNull(); // the price per kg on the chicken tile
   unmount();
 
   const second = render(<App store={fakeStore(entries, { showRateToOwner: true })} worker={false} />);
-  expect(screen.getByText('₹/kg', { selector: 'dt' })).toBeTruthy();
+  expect(screen.getByText('₹160/kg')).toBeTruthy();
   second.unmount();
 
   const open = vi.spyOn(window, 'open').mockImplementation(() => null);

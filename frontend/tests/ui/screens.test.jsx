@@ -136,8 +136,10 @@ test('Day screen: cash in hand, stock changes, and delete needs two taps', async
   await u.click(screen.getByRole('button', { name: 'Day' }));
 
   expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('₹1,000');
-  expect(screen.getByText('Stock changed')).toBeTruthy();
-  expect(screen.getByText(/10 Birds, 20 kg → 9 Birds, 20 kg \(−1 Birds\)/)).toBeTruthy();
+  // The correction shows as a note on the chicken tile, with what changed; Left shows the result
+  expect(screen.getByText('Stock changed −1 Birds')).toBeTruthy();
+  const left = screen.getByText('Left', { selector: '.figure small' }).closest('.figure');
+  expect(left.textContent).toContain('9 Birds');
 
   // Tapping an entry opens it; Delete needs a second tap
   await u.click(screen.getByRole('button', { name: /^Opening\s*₹1,000/ }));

@@ -68,6 +68,21 @@ button.entry::after { content: '›'; grid-column: 3; grid-row: 1 / span 2; colo
 .entries .card { background: none; border: none; margin: 0; padding: 0.25rem 0 0; }
 .danger { color: #a1271b; border-color: #e7b9b3; }
 .summary h2 { font-size: 1.8rem; }
+/* Day tab: a tile per product and a grid of figures, so each number has room on a phone. */
+.section-title { margin: 1.1rem 1rem 0; font-size: 1rem; color: var(--muted); }
+.tile { padding: 0.85rem; gap: 0.6rem; }
+.tile-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.tile-head small { color: var(--muted); white-space: nowrap; }
+.figures { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.figure { background: #fff; border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.5rem 0.6rem; display: grid; gap: 0.15rem; align-content: start; }
+.figure small { color: var(--muted); font-size: 0.8rem; }
+.figure strong { font-size: 1.15rem; display: grid; line-height: 1.25; }
+.figure.left { background: #eef6f0; border-color: #b9d8c2; }
+.muted { color: var(--muted); }
+.notes { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.notes span { background: #fff6e0; color: #6b4a00; border-radius: 1rem; padding: 0.2rem 0.6rem; font-size: 0.85rem; }
+.owed { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; background: #fff6e0; border-radius: 0.5rem; padding: 0.6rem; }
+.owed strong { font-size: 1.15rem; white-space: nowrap; }
 .summary p { margin: 0; color: var(--muted); }
 .wide { display: block; width: calc(100% - 1.5rem); margin: 0 0.75rem; }
 table { width: 100%; border-collapse: collapse; }
