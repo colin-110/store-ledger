@@ -48,7 +48,7 @@ I was looking for a shopkeeper who would actually have the patience to use an ap
 **Credit, like a khata book**
 - A page for each customer: every credit sale and payment with its date and time, and what they owe after each.
 - Phone numbers picked from the phone's contacts (Sync from contacts) or typed in.
-- A reminder in one tap: a photo with the balance to pay and the shop's UPI ID, shared to WhatsApp, or a short WhatsApp message.
+- A reminder in one tap: it copies a photo with the balance to pay and the shop's UPI ID, and opens the customer's WhatsApp chat with a short message typed in.
 
 **For the owner**
 - The same figures on his own phone, read-only. Customers' phone numbers stay hidden.
@@ -117,7 +117,7 @@ Every total Alex wrote by hand on those two pages matches what the code works ou
 - **It trusts what Alex types.** It blocks impossible entries and asks about odd ones, but a wrong number that looks normal gives a wrong total until he fixes it.
 - **It is only as up to date as the entries.** A sale not entered during a rush is missing until it is.
 - **No sign-in.** Anyone with the URL can change the accounts and see customers' phone numbers, so it is shared only with Alex and the owner.
-- **Contacts and photos depend on the phone.** Sync from contacts works only in Chrome on Android; elsewhere numbers are typed in. A reminder photo goes through the Share menu, so Alex still picks the customer in WhatsApp.
+- **Contacts and photos depend on the phone.** Sync from contacts works only in Chrome on Android; elsewhere numbers are typed in. WhatsApp can't take a photo and text together from a web page, so Alex sends the message, then pastes the photo.
 - **Two phones editing the same entry:** the last save wins.
 - **Checked against the book for two days only.** Days entered in the app have no handwritten totals to compare with.
 

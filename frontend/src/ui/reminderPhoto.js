@@ -1,5 +1,5 @@
 // The credit reminder as a photo: the shop, the customer, how much is left to pay, the date,
-// and Alex's UPI ID. Shared through the phone's Share menu (Alex picks WhatsApp and the person).
+// and Alex's UPI ID. Copied for pasting into the customer's WhatsApp chat, or shared through the Share menu.
 import { rupees } from '../core/format.js';
 
 const SIZE = 1080;
@@ -37,14 +37,31 @@ export function drawReminder(ctx, { t, shop, name, amount, day, upiId }) {
   }
 }
 
-// Makes the photo, then opens the Share menu with it and the short text.
-// Where photos cannot be shared (a computer), it is saved instead. Resolves to 'shared', 'saved' or 'cancelled'.
-export async function sendReminderPhoto(details, text) {
+// The photo as a PNG.
+export function reminderBlob(details) {
   const canvas = document.createElement('canvas');
   canvas.width = SIZE;
   canvas.height = SIZE;
   drawReminder(canvas.getContext('2d'), details);
-  const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
+  return new Promise((done) => canvas.toBlob(done, 'image/png'));
+}
+
+// Puts the photo on the phone's clipboard, so Alex can paste it into the WhatsApp chat.
+// It must start inside the tap (the photo is passed as a promise for that). Resolves to true or false.
+export async function copyPhoto(blob) {
+  try {
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') return false;
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Makes the photo, then opens the Share menu with it and the short text.
+// Where photos cannot be shared (a computer), it is saved instead. Resolves to 'shared', 'saved' or 'cancelled'.
+export async function sendReminderPhoto(details, text) {
+  const blob = await reminderBlob(details);
   const file = new File([blob], 'reminder.png', { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try {

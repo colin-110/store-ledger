@@ -5,11 +5,12 @@ import {
   reminderText, showDate, showPhone, whatsappLink,
 } from '../core/credit.js';
 import { useStore } from './StoreContext.js';
-import { sendReminderPhoto } from './reminderPhoto.js';
+import { copyPhoto, reminderBlob, sendReminderPhoto } from './reminderPhoto.js';
 
 // Who owes the shop, and how much. Shown under the Money tab (and to the owner).
 // Tapping a name opens that customer: every credit line with its date and time and, for Alex,
-// their number and a reminder (a photo through the Share menu, or a WhatsApp text). The owner sees no numbers.
+// their number and a reminder: one tap copies the photo and opens their WhatsApp chat with the text typed in.
+// The owner sees no numbers.
 export default function Credit({ t, ledger, entries, customers = [], worker, settings }) {
   const store = useStore();
   const [open, setOpen] = useState(null);
@@ -91,13 +92,21 @@ function Person({ t, row, entries, worker, settings, saveCustomer, remove, close
   const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
   const details = { t, shop: settings.shopName, name: row.name, amount: row.balance, upiId: settings.upiId, day: longDay(todayIso(), t.lang) };
   const text = reminderText(t, details);
-  const photo = async () => {
+  const share = async () => {
     setSent(null);
     try {
       if ((await sendReminderPhoto(details, text)) === 'saved') setSent({ ok: t('photoSaved') });
     } catch (err) {
       setSent({ error: err.message });
     }
+  };
+  // The photo is copied first (still inside the tap), then WhatsApp opens on this customer's chat.
+  const remind = async () => {
+    setSent(null);
+    const copied = await copyPhoto(reminderBlob(details));
+    const chat = window.open(whatsappLink(phone, text), '_blank');
+    if (chat) chat.opener = null;
+    setSent({ copied, blocked: !chat });
   };
   const label = (h) => (h.type === 'sale' ? t('creditGiven') : t(`type_${h.type}`));
   return (
@@ -109,12 +118,20 @@ function Person({ t, row, entries, worker, settings, saveCustomer, remove, close
       {worker && row.balance > 0 && (
         <div className="reminder">
           <small>{t('sendReminder')}</small>
-          <div className="row">
-            <button type="button" className="primary" onClick={photo}>{t('sendPhoto')}</button>
-            {phone && <a className="button" href={whatsappLink(phone, text)} target="_blank" rel="noreferrer">{t('whatsappText')}</a>}
-          </div>
+          {phone
+            ? <button type="button" className="primary" onClick={remind}>{t('remindWhatsApp')}</button>
+            : <button type="button" className="primary" onClick={share}>{t('sharePhoto')}</button>}
+          {!phone && <small>{t('noNumberHint')}</small>}
           {!settings.upiId && <small>{t('upiMissing')}</small>}
-          {sent && <div className={sent.error ? 'error' : 'ok'}>{sent.error ?? sent.ok}</div>}
+          {sent?.copied && <div className="ok">{t('photoCopied')}</div>}
+          {sent && 'copied' in sent && !sent.copied && (
+            <div className="row">
+              <small>{t('photoNotCopied')}</small>
+              <button type="button" onClick={share}>{t('sharePhoto')}</button>
+            </div>
+          )}
+          {sent?.blocked && <a className="button" href={whatsappLink(phone, text)} target="_blank" rel="noreferrer">{t('openWhatsApp')}</a>}
+          {sent && !('copied' in sent) && <div className={sent.error ? 'error' : 'ok'}>{sent.error ?? sent.ok}</div>}
         </div>
       )}
       {worker && !editing && <button type="button" onClick={() => setEditing(true)}>{phone ? t('changeNumber') : t('addNumber')}</button>}

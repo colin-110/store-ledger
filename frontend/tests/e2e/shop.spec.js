@@ -247,7 +247,10 @@ test('a wrong entry is fixed from the Day tab: tapping it opens it filled in, Sa
   expect(log[0].body).toMatchObject({ amount: 250, kg: 1.5, birds: 1, mode: 'cash' });
 });
 
-test('credit: a customer opens to their lines; a number added there is saved, and the WhatsApp text carries the amount', async ({ page, request }) => {
+test('credit: a customer opens to their lines; a number added there is saved, and Send on WhatsApp copies the photo and opens their chat', async ({ page, request }) => {
+  // WhatsApp is not opened for real: the link is recorded.
+  await page.addInitScript(() => { window.open = (url) => { window.__opened = url; return {}; }; });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await request.post(`${API}/__reset`, { data: { entries: [
     ...morning,
     { date: TODAY, type: 'sale', product: 'chicken', birds: 1, kg: 2, amount: 300, mode: 'credit', customer: 'Customer A' },
@@ -261,8 +264,12 @@ test('credit: a customer opens to their lines; a number added there is saved, an
   await person.getByRole('button', { name: 'Add number' }).click();
   await person.getByRole('textbox').fill('98765 43210');
   await person.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(person.getByRole('link', { name: 'WhatsApp text' })).toHaveAttribute('href', /^https:\/\/wa\.me\/919876543210\?text=.*%E2%82%B9300/);
-  await expect(person.getByRole('button', { name: 'Send photo' })).toBeVisible();
+  await person.getByRole('button', { name: 'Send on WhatsApp' }).click();
+  await expect(person.getByText(/^Photo copied\./)).toBeVisible();
+  expect(await page.evaluate(() => window.__opened)).toMatch(/^https:\/\/wa\.me\/919876543210\?text=.*%E2%82%B9300/);
+  // The copied photo is a real PNG.
+  const types = await page.evaluate(async () => (await navigator.clipboard.read()).flatMap((i) => i.types));
+  expect(types).toContain('image/png');
   expect((await writes(request)).filter((w) => w.path === '/customers')).toEqual([
     { method: 'POST', path: '/customers', body: { name: 'Customer A', phone: '+919876543210' } },
   ]);

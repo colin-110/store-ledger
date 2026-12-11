@@ -19,6 +19,19 @@ function phoneContacts(list) {
   window.ContactsManager = function ContactsManager() {};
   return select;
 }
+// A phone that can copy a photo, and opens links in WhatsApp (window.open is recorded).
+function phoneClipboard({ copies = true, opens = true } = {}) {
+  fakeCanvas();
+  const writes = [];
+  const opened = [];
+  window.ClipboardItem = function ClipboardItem(items) { this.items = items; };
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { write: vi.fn(async (items) => { if (!copies) throw new Error('Not allowed'); writes.push(items); }) },
+    configurable: true,
+  });
+  vi.spyOn(window, 'open').mockImplementation((url) => { opened.push(url); return opens ? {} : null; });
+  return { writes, opened };
+}
 afterEach(() => {
   delete navigator.contacts;
   delete window.ContactsManager;
@@ -37,8 +50,9 @@ test('a customer who owes opens to every credit line with its date and time; a n
   // Newest first; times come from when each was saved (fakeStore: 04:00 and 05:00 UTC).
   expect(lines[0]).toMatch(/^Credit paid back−₹1001 Jan · .+ · GPay · owes ₹200$/);
   expect(lines[1]).toMatch(/^Credit given · Chicken\+₹3001 Jan · .+ · owes ₹300$/);
-  expect(page().queryByRole('link', { name: 'WhatsApp text' })).toBeNull(); // needs a number
-  expect(page().getByRole('button', { name: 'Send photo' })).toBeTruthy(); // the photo does not
+  expect(page().queryByRole('button', { name: 'Send on WhatsApp' })).toBeNull(); // needs a number
+  expect(page().getByRole('button', { name: 'Share photo' })).toBeTruthy(); // the Share menu does not
+  expect(page().getByText('Add their number to send it straight to their chat.')).toBeTruthy();
   expect(page().getByText(/Add your UPI ID in Settings/)).toBeTruthy();
 
   await u.click(page().getByRole('button', { name: 'Add number' }));
@@ -52,11 +66,23 @@ test('a customer who owes opens to every credit line with its date and time; a n
 
   expect(page().getByText('+91 98765 43210')).toBeTruthy();
   expect(document.querySelector('.person a[href^="tel:"]')).toBeNull(); // no call button: he calls from his contacts
-  const wa = page().getByRole('link', { name: 'WhatsApp text' }).getAttribute('href');
-  expect(wa).toMatch(/^https:\/\/wa\.me\/919876543210\?text=/);
-  expect(decodeURIComponent(wa.split('text=')[1])).toBe(
-    "Customer A, balance to pay: ₹200. St. Joseph's Chicken Stall",
-  );
+  expect(page().queryByRole('button', { name: 'Share photo' })).toBeNull();
+  expect(page().queryByText(/Add their number/)).toBeNull();
+  const { opened, writes } = phoneClipboard();
+  try {
+    await u.click(page().getByRole('button', { name: 'Send on WhatsApp' }));
+    expect(writes).toHaveLength(1); // the photo, copied before WhatsApp opens
+    expect(opened).toHaveLength(1);
+    expect(opened[0]).toMatch(/^https:\/\/wa\.me\/919876543210\?text=/);
+    expect(decodeURIComponent(opened[0].split('text=')[1])).toBe(
+      "Customer A, balance to pay: ₹200. St. Joseph's Chicken Stall",
+    );
+    expect(page().getByText(/^Photo copied\. In WhatsApp, tap Send/)).toBeTruthy();
+  } finally {
+    vi.restoreAllMocks();
+    delete navigator.clipboard;
+    delete window.ClipboardItem;
+  }
   expect(page().queryByRole('link', { name: 'SMS' })).toBeNull();
 
   await u.click(page().getByRole('button', { name: '‹ Credit' }));
@@ -171,8 +197,8 @@ test('the owner sees each customer and their lines, but no reminders and no chan
   expect(screen.queryByRole('button', { name: 'Add customer' })).toBeNull();
   await u.click(screen.getByRole('button', { name: /^Customer A/ }));
   expect(document.querySelectorAll('.person .entries li')).toHaveLength(1);
-  expect(page().queryByRole('link', { name: 'WhatsApp text' })).toBeNull();
-  expect(page().queryByRole('button', { name: 'Send photo' })).toBeNull();
+  expect(page().queryByRole('button', { name: 'Send on WhatsApp' })).toBeNull();
+  expect(page().queryByRole('button', { name: 'Share photo' })).toBeNull();
   expect(page().queryByRole('button', { name: 'Change number' })).toBeNull();
   // The owner sees no phone numbers, on the page or in the list.
   expect(document.body.textContent).not.toContain('98765');
@@ -210,7 +236,7 @@ function fakeCanvas() {
   return drawn;
 }
 
-test('Send photo: the photo shows the shop, the person, the balance, the day and the UPI ID, and goes to the Share menu', async () => {
+test('Share photo: the photo shows the shop, the person, the balance, the day and the UPI ID, and goes to the Share menu', async () => {
   const u = user();
   const drawn = fakeCanvas();
   const share = vi.fn(async () => {});
@@ -221,17 +247,17 @@ test('Send photo: the photo shows the shop, the person, the balance, the day and
     await openMoney(u);
     await u.click(screen.getByRole('button', { name: /^Customer A/ }));
     expect(page().queryByText(/Add your UPI ID/)).toBeNull();
-    await u.click(page().getByRole('button', { name: 'Send photo' }));
+    await u.click(page().getByRole('button', { name: 'Share photo' }));
     expect(drawn).toEqual(["St. Joseph's Chicken Stall", 'Customer A', 'Balance to pay', '₹300', 'As of 1 January 2026', 'Pay by UPI (GPay, PhonePe, Paytm)', 'shop@okaxis']);
     const [{ files, text }] = share.mock.calls[0];
     expect(files[0].name).toBe('reminder.png');
     expect(text).toBe("Customer A, balance to pay: ₹300. St. Joseph's Chicken Stall\nUPI: shop@okaxis");
     // Closing the Share menu without sending is not an error.
     share.mockRejectedValueOnce(Object.assign(new Error('cancelled'), { name: 'AbortError' }));
-    await u.click(page().getByRole('button', { name: 'Send photo' }));
+    await u.click(page().getByRole('button', { name: 'Share photo' }));
     expect(document.querySelector('.reminder .error')).toBeNull();
     share.mockRejectedValueOnce(new Error('Share failed'));
-    await u.click(page().getByRole('button', { name: 'Send photo' }));
+    await u.click(page().getByRole('button', { name: 'Share photo' }));
     expect(page().getByText('Share failed')).toBeTruthy();
   } finally {
     delete navigator.canShare;
@@ -240,7 +266,7 @@ test('Send photo: the photo shows the shop, the person, the balance, the day and
   }
 });
 
-test('Send photo where photos cannot be shared: it is saved instead', async () => {
+test('Share photo where photos cannot be shared: it is saved instead', async () => {
   const u = user();
   fakeCanvas();
   URL.createObjectURL = vi.fn(() => 'blob:x');
@@ -250,10 +276,51 @@ test('Send photo where photos cannot be shared: it is saved instead', async () =
     render(<App store={fakeStore([...morning, creditSale])} worker />);
     await openMoney(u);
     await u.click(screen.getByRole('button', { name: /^Customer A/ }));
-    await u.click(page().getByRole('button', { name: 'Send photo' }));
+    await u.click(page().getByRole('button', { name: 'Share photo' }));
     expect(click).toHaveBeenCalled();
     expect(click.mock.contexts[0].download).toBe('reminder-Customer_A.png');
     expect(page().getByText('Photo saved: send it from your gallery')).toBeTruthy();
+  } finally {
+    vi.restoreAllMocks();
+  }
+});
+
+test('Send on WhatsApp where the photo cannot be copied: it offers the Share menu instead', async () => {
+  const u = user();
+  const { opened } = phoneClipboard({ copies: false });
+  const share = vi.fn(async () => {});
+  navigator.canShare = () => true;
+  navigator.share = share;
+  try {
+    render(<App store={fakeStore([...morning, creditSale], {}, [{ name: 'Customer A', phone: '+919876543210' }])} worker />);
+    await openMoney(u);
+    await u.click(screen.getByRole('button', { name: /^Customer A/ }));
+    await u.click(page().getByRole('button', { name: 'Send on WhatsApp' }));
+    expect(opened).toHaveLength(1); // the text still goes
+    expect(page().queryByText(/^Photo copied/)).toBeNull();
+    expect(page().getByText('This phone could not copy the photo. Share it instead:')).toBeTruthy();
+    await u.click(page().getByRole('button', { name: 'Share photo' }));
+    expect(share).toHaveBeenCalledTimes(1);
+  } finally {
+    delete navigator.canShare;
+    delete navigator.share;
+    delete navigator.clipboard;
+    delete window.ClipboardItem;
+    vi.restoreAllMocks();
+  }
+});
+
+test('Send on WhatsApp on a browser with no clipboard for photos, or when WhatsApp is blocked from opening', async () => {
+  const u = user();
+  fakeCanvas();
+  vi.spyOn(window, 'open').mockReturnValue(null); // a pop-up blocker
+  try {
+    render(<App store={fakeStore([...morning, creditSale], {}, [{ name: 'Customer A', phone: '+919876543210' }])} worker />);
+    await openMoney(u);
+    await u.click(screen.getByRole('button', { name: /^Customer A/ }));
+    await u.click(page().getByRole('button', { name: 'Send on WhatsApp' }));
+    expect(page().getByText(/could not copy the photo/)).toBeTruthy();
+    expect(page().getByRole('link', { name: 'Open WhatsApp' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/919876543210\?text=/);
   } finally {
     vi.restoreAllMocks();
   }

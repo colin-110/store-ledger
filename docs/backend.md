@@ -110,7 +110,7 @@ In Settings → Import, "Download all entries as CSV" gives every entry; `POST /
 
 ## A customer
 
-The Credit list keeps a phone number for each credit customer, so Alex can send a reminder (a photo through the phone's Share menu, or a WhatsApp text). The owner's screens never show the numbers.
+The Credit list keeps a phone number for each credit customer, so Alex can send a reminder: one tap copies the reminder photo and opens that customer's WhatsApp chat with the text typed in. The owner's screens never show the numbers.
 
 | Field | Type | Notes |
 |---|---|---|
