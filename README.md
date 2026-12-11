@@ -68,7 +68,7 @@ I was looking for a shopkeeper who would actually have the patience to use an ap
 
 ## In real use
 
-<!-- Draft: change the wording to your own. -->
+
 
 Alex has used it at the counter since the morning of 11 December 2026, instead of the notebook. During the day he told me what he needed and I changed it the same day: adding eggs and other products, fixing a wrong entry, hiding the rates once set, simpler screens for his phone, and a proper credit book in place of the separate credit app he used.
 
