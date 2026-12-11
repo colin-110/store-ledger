@@ -23,7 +23,7 @@ Alex is the shopkeeper of a stall and he computes all the sales and amounts all 
 this project would make alex's work way easier by doin all the calculations and also sending it to the accountant as an excel sheet ready 
 i visited on 10th december to know about his needs and again the next day for giving him the product and also to take feedback from him
 
-**Screen recording (3 min):** [docs/demo.mp4](docs/demo.mp4): the live app on Alex's phone and the owner's screens. Customer names are hidden in the recording.
+**Screen recording (3 min):** [watch on Google Drive](https://drive.google.com/file/d/1dMBqu7_xiMpxZfprP_WCzKElyEt2oCMG/view?usp=drive_link) (a copy is also in [docs/demo.mp4](docs/demo.mp4)): the live app on Alex's phone and the owner's screens. Customer names are hidden in the recording.
 
 ## Why
 
@@ -113,7 +113,7 @@ Every total Alex wrote by hand on those two pages matches what the code works ou
 
 ## What it gets wrong
 
-<!-- Draft: change the wording to your own. -->
+
 
 - **Kg left is only on paper.** Birds are never re-weighed, so it drifts a little each day. The bird count is the number to trust.
 - **It trusts what Alex types.** It blocks impossible entries and asks about odd ones, but a wrong number that looks normal gives a wrong total until he fixes it.
@@ -125,7 +125,6 @@ Every total Alex wrote by hand on those two pages matches what the code works ou
 
 ## What's next
 
-<!-- Draft: change the wording to your own. -->
 
 The stall's owner runs 9 shops, all kept by hand today. Next: a login for each shop, and one screen for the owner with every shop's day and the combined sales.
 
