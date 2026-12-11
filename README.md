@@ -19,9 +19,9 @@
 **Built for:** Alex, who runs the counter at St. Joseph's Chicken Stall, Vallithode
 **Built:** 10–11 December 2026
 
-Alex is the shopkeeper of a stall and he computes all the sales and amounts all at hte end of the day on his own and then sends it all to the accountant everyday at night
-this project would make alex's work way easier by doin all the calculations and also sending it to the accountant as an excel sheet ready 
-i visited on 10th december to know about his needs and again the next day for giving him the product and also to take feedback from him
+Alex is the shopkeeper of a stall and he computes all the sales and amounts all at the end of the day on his own and then sends it all to the accountant everyday at night
+This project would make Alex's work way easier by doing all the calculations and also sending it to the accountant as an excel sheet ready 
+I visited on 10th December to know about his needs and again the next day for giving him the product and also to take feedback from him
 
 **Screen recording (3 min):** [watch on Google Drive](https://drive.google.com/file/d/1dMBqu7_xiMpxZfprP_WCzKElyEt2oCMG/view?usp=drive_link) (a copy is also in [docs/demo.mp4](docs/demo.mp4)): the live app on Alex's phone and the owner's screens. Customer names are hidden in the recording.
 

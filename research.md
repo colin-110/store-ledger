@@ -32,5 +32,5 @@ A sheet with one row per sale and formulas for the totals, shared with the owner
 
 ## Two sources I read
 
-### 1.I searched for any apps that actually solves this issue but there are non for this use mostly because the softwares for these are custom made mostly for each business
-### 2. Used khadhabook app to get inspiration on how the app works so as to make the credit part and also the message sending part to implememnt it in the website
+### 1. I searched for any apps that actually solve this issue but there are none for this use mostly because the software for these are custom made mostly for each business
+### 2. Used Khatabook app to get inspiration on how the app works so as to make the credit part and also the message sending part to implement it in the website
