@@ -53,23 +53,25 @@ function Main({ t, lang, worker }) {
   const settings = useMemo(() => mergeSettings(saved), [saved]);
   if (error) return <p className="notice error">{error}</p>;
   if (!entries || !saved) return <p className="notice">{t('loading')}</p>;
-  return <Shop t={t} lang={lang} worker={worker} entries={entries} settings={settings} />;
+  return <Shop lang={lang} worker={worker} entries={entries} settings={settings} />;
 }
 
-function Shop({ t, lang, worker, entries, settings }) {
+function Shop({ lang, worker, entries, settings }) {
+  // Labels that know the products, including the ones Alex added and his renames.
+  const t = useMemo(() => makeT(lang, settings.products), [lang, settings.products]);
   const store = useStore();
   const tabs = worker ? ['sale', 'stock', 'money', 'today', 'credit', 'history', 'settings', 'import'] : ['today', 'history', 'credit'];
   const [tab, setTab] = useState(tabs[0]);
   const [date, setDate] = useState(todayIso());
   const ledger = useMemo(() => computeLedger(entries, settings), [entries, settings]);
-  const rateOn = useMemo(() => rateLookup(entries), [entries]);
+  const rateOn = useMemo(() => rateLookup(entries, settings), [entries, settings]);
   const save = (entry) => store.addEntry(forSaving(entry, 'app'));
   const formProps = { t, date, entries, ledger, rateOn, save, settings };
   // Prices change daily: on Alex's screens, the first thing each morning is today's rates.
   // Nothing else is shown until they are saved. The owner's screens never ask.
   const today = todayIso();
   const ratesSetToday = entries.some((e) => e.type === 'rate' && normalizeEntry(e).date === today);
-  if (worker && !ratesSetToday) return <RateBox t={t} date={today} entries={entries} rateOn={rateOn} save={save} first />;
+  if (worker && !ratesSetToday) return <RateBox t={t} date={today} entries={entries} rateOn={rateOn} save={save} settings={settings} first />;
 
   return (
     <>
@@ -84,14 +86,14 @@ function Shop({ t, lang, worker, entries, settings }) {
       {['sale', 'stock', 'money'].includes(tab) && <DayStrip t={t} date={date} ledger={ledger} rateOn={rateOn} />}
       {tab === 'sale' && <EntryForm {...formProps} kinds={['sale']} />}
       {/* Rates are set in the morning; later changes are rare, so they are folded away below the sale form. */}
-      {tab === 'sale' && <RateBox t={t} date={date} entries={entries} rateOn={rateOn} save={save} first={false} folded />}
+      {tab === 'sale' && <RateBox t={t} date={date} entries={entries} rateOn={rateOn} save={save} settings={settings} first={false} folded />}
       {tab === 'stock' && <EntryForm {...formProps} kinds={['delivery', 'death', 'count']} />}
       {tab === 'money' && <EntryForm {...formProps} kinds={['payout', 'other_income', 'credit_paid']} />}
       {tab === 'today' && <DayView t={t} lang={lang} worker={worker} date={date} entries={entries} ledger={ledger} settings={settings} />}
       {tab === 'history' && <History t={t} ledger={ledger} open={(d) => { setDate(d); setTab('today'); }} />}
       {tab === 'credit' && <Credit t={t} ledger={ledger} />}
       {tab === 'settings' && <Settings {...formProps} />}
-      {tab === 'import' && <Import t={t} entries={entries} />}
+      {tab === 'import' && <Import t={t} entries={entries} settings={settings} />}
     </>
   );
 }

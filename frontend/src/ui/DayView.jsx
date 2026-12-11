@@ -1,6 +1,6 @@
 // One day: totals per product, money, checks, the WhatsApp button, and the day's entries (Alex can delete them).
 import { Fragment, useState } from 'react';
-import { normalizeEntry, PRODUCTS } from '../core/ledger.js';
+import { normalizeEntry } from '../core/ledger.js';
 import { changeText, quantity, rupees } from '../core/format.js';
 import { daySummary } from '../core/message.js';
 import { useStore } from './StoreContext.js';
@@ -40,7 +40,7 @@ export default function DayView({ t, lang, worker, date, entries, ledger, settin
                 ))}
                 <dt>{t('left')}</dt>
                 <dd>{!r.stockKnown ? <small>{t('notCounted')}</small>
-                  : PRODUCTS[p].unit === 'kg' ? <>{q(r.close)} <small>({t('onPaper')})</small></> : q(r.close)}</dd>
+                  : t.products[p]?.unit === 'kg' ? <>{q(r.close)} <small>({t('onPaper')})</small></> : q(r.close)}</dd>
               </dl>
             </div>
           );
@@ -69,7 +69,7 @@ export default function DayView({ t, lang, worker, date, entries, ledger, settin
           {todays.map((raw) => {
             const e = normalizeEntry(raw);
             const parts = [
-              t(`type_${e.type}`), e.product && t(`product_${e.product}`), e.birds && `${e.birds}`, e.packets && `${e.packets} ${t('packets')}`,
+              t(`type_${e.type}`), e.product && t(`product_${e.product}`), e.birds && `${e.birds}`, e.packets && `${e.packets} ${t(`count_${e.product}`)}`,
               e.kg !== null && `${e.kg} kg`, e.amount !== null && rupees(e.amount), e.mode && t(`mode_${e.mode}`), e.customer, e.label, e.note,
             ].filter(Boolean);
             return (

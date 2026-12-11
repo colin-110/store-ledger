@@ -49,7 +49,7 @@ test('a bad date is refused', async () => {
 });
 test('an unknown type, product or payment mode is refused', async () => {
   await assertFails(save({ ...sale, type: 'refund' }));
-  await assertFails(save({ ...sale, product: 'mutton' }));
+  await assertFails(save({ ...sale, product: 'Mutton Curry!' })); // not an id the app makes
   await assertFails(save({ ...sale, mode: 'card' }));
 });
 test('numbers must be numbers, 0 or more, and not absurd', async () => {
@@ -90,6 +90,13 @@ test('shop settings are saved and read', async () => {
   await assertSucceeds(settings({ shopName: "St. Joseph's Chicken Stall", showRateToOwner: false, maxBirdsPerSale: 25, maxKgPerSale: 12.5, rateWarnLow: 0.5, rateWarnHigh: 1.5 }));
   await assertSucceeds(getDoc(doc(db, 'settings', 'shop')));
 });
+test('products Alex adds are saved, and entries for them too', async () => {
+  await assertSucceeds(settings({ products: { eggs: { en: 'Eggs', ml: 'മുട്ട', unit: 'packet', unitEn: 'egg', unitMl: 'മുട്ട', order: 1 }, ellu: { hidden: true } } }));
+  await assertSucceeds(save({ date: '2026-12-01', type: 'sale', product: 'eggs', packets: 6, amount: 42, mode: 'cash' }));
+});
+test('more than 50 products are refused', () =>
+  assertFails(settings({ products: Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`p${i}`, { en: `P${i}`, unit: 'kg' }])) })));
+
 test('bad settings are refused', async () => {
   await assertFails(settings({ shopName: '' }));
   await assertFails(settings({ shopName: 'x'.repeat(101) }));

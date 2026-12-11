@@ -1,3 +1,6 @@
+import { mergeProducts } from '../core/products.js';
+
+const PRODUCTS_DEFAULT = mergeProducts(null);
 // Every label on screen, in English and Malayalam.
 // DRAFT Malayalam: check every line with Alex and fix anything that reads oddly.
 // The third product is always "Meat" in English; Malayalam uses the shop signboard's word.
@@ -41,6 +44,13 @@ const en = {
   shopSettings: 'Shop settings', shopNameLabel: 'Shop name (top of the WhatsApp message)', ownerSeesRate: 'Owner sees ₹/kg',
   warnLimits: 'Ask "Save anyway?" when', maxBirds: 'Birds in one sale are more than', maxKg: 'Kg in one sale is more than',
   rateLow: 'Price is below this % of the rate', rateHigh: 'Price is above this % of the rate', settingsBad: 'Please check:',
+  products: 'Products', addProduct: 'Add a product', edit: 'Edit', add: 'Add', cancel: 'Cancel',
+  nameMl: 'Name in Malayalam', nameEn: 'Name in English', howSold: 'How it is sold',
+  byWeight: 'By weight (kg)', byCount: 'By count',
+  unitNameMl: 'What one is called, in Malayalam (e.g. മുട്ട)', unitNameEn: 'What one is called, in English (e.g. egg)',
+  hideProduct: 'Not sold now (hide it)', hiddenTag: 'hidden', productNameNeeded: 'Write a name',
+  nameTooLong: 'Names must be 40 letters or fewer', tooManyProducts: 'No more products can be added (50 at most)',
+  unitLocked: 'How it is sold cannot change: it already has entries.', unitChicken: 'Chicken is always counted in birds and kg.',
 };
 
 const ml = {
@@ -83,7 +93,36 @@ const ml = {
   shopSettings: 'കടയുടെ ക്രമീകരണം', shopNameLabel: 'കടയുടെ പേര് (വാട്സ്ആപ്പ് മെസേജിന്റെ മുകളിൽ)', ownerSeesRate: 'ഉടമയ്ക്ക് ₹/കിലോ കാണിക്കുക',
   warnLimits: '"എന്നാലും സേവ് ചെയ്യുക" എന്ന് ചോദിക്കേണ്ടത്', maxBirds: 'ഒരു വിൽപ്പനയിൽ ഇതിലും കൂടുതൽ എണ്ണം', maxKg: 'ഒരു വിൽപ്പനയിൽ ഇതിലും കൂടുതൽ കിലോ',
   rateLow: 'വില ഈ % ൽ താഴെ ആയാൽ', rateHigh: 'വില ഈ % ൽ മുകളിൽ ആയാൽ', settingsBad: 'ഒന്നു നോക്കുക:',
+  products: 'സാധനങ്ങൾ', addProduct: 'പുതിയ സാധനം ചേർക്കുക', edit: 'മാറ്റുക', add: 'ചേർക്കുക', cancel: 'വേണ്ട',
+  nameMl: 'മലയാളത്തിലെ പേര്', nameEn: 'ഇംഗ്ലീഷിലെ പേര്', howSold: 'എങ്ങനെ വിൽക്കുന്നു',
+  byWeight: 'തൂക്കത്തിന് (കിലോ)', byCount: 'എണ്ണത്തിന്',
+  unitNameMl: 'ഒന്നിനെ എന്ത് വിളിക്കും, മലയാളത്തിൽ (ഉദാ. മുട്ട)', unitNameEn: 'ഒന്നിനെ എന്ത് വിളിക്കും, ഇംഗ്ലീഷിൽ (ഉദാ. egg)',
+  hideProduct: 'ഇപ്പോൾ വിൽക്കുന്നില്ല (മറയ്ക്കുക)', hiddenTag: 'മറച്ചത്', productNameNeeded: 'ഒരു പേര് എഴുതുക',
+  nameTooLong: 'പേര് 40 അക്ഷരത്തിൽ കൂടരുത്', tooManyProducts: 'ഇനി സാധനം ചേർക്കാൻ പറ്റില്ല (പരമാവധി 50)',
+  unitLocked: 'എൻട്രികൾ ഉള്ളതുകൊണ്ട് വിൽക്കുന്ന രീതി മാറ്റാൻ പറ്റില്ല.', unitChicken: 'കോഴി എപ്പോഴും എണ്ണവും കിലോയും ആണ്.',
 };
 
 export const LANGS = { en, ml };
-export const makeT = (lang) => (key) => LANGS[lang]?.[key] ?? en[key] ?? key;
+
+// t(key) gives the label in the chosen language. It also knows the products (built in and Alex's own):
+//   t('product_eggs')  the product's name
+//   t('count_eggs')    the word after a count: "54 Packets", "30 eggs" (kg products: "kg")
+//   t('per_eggs')      the price unit: "₹/kg", "₹/packet", "₹/egg"
+// t.products is that product list, so the screens and the message read units from the same place.
+const plain = (lang) => (key) => LANGS[lang]?.[key] ?? en[key] ?? key;
+export function makeT(lang, products = PRODUCTS_DEFAULT) {
+  const base = plain(lang);
+  const t = (key) => {
+    const m = /^(product|count|per)_(.+)$/.exec(key);
+    const p = m && products[m[2]];
+    if (!p) return base(key);
+    const [, kind, id] = m;
+    if (kind === 'product') return p.names?.[lang] ?? (LANGS[lang]?.[key] ?? en[key] ?? id);
+    if (p.unit === 'kg') return kind === 'count' ? 'kg' : base('perKg');
+    if (kind === 'count') return p.unitNames?.[lang] ?? base('packets');
+    return p.unitNames ? `₹/${p.unitNames[lang]}` : base('perPacket');
+  };
+  t.products = products;
+  t.lang = lang;
+  return t;
+}

@@ -2,6 +2,10 @@
 // No React and no database, so the same code runs in the app, in scripts/report.js and in the tests.
 // A backend in another language can be checked against fixtures/ledger-cases.json (top of the repo).
 
+// The products (built in, and Alex's own) are in products.js; settings.products is the merged list.
+import { PRODUCTS, DEFAULT_PRODUCT, mergeProducts } from './products.js';
+export { PRODUCTS, DEFAULT_PRODUCT };
+
 // The defaults. Alex can change the ones marked * on the Settings screen; those are saved in the
 // database and passed in as `settings` (see mergeSettings), so these are only used until he does.
 export const SETTINGS = {
@@ -13,21 +17,9 @@ export const SETTINGS = {
   rateWarnHigh: 1.4,   // * ...or above 140% of it: probably a typing mistake
   kgDriftAlert: null,  // kg left on paper when the chicken runs out is always shown; set a number (e.g. 3) to flag beyond it
   showRateToOwner: true,  // * the effective ₹/kg is shown on the owner's screen and in the WhatsApp summary
+  products: mergeProducts(null), // * the built-in four, plus anything Alex adds (see products.js)
 };
 
-// "meat" is the English name used everywhere in code and data; the Malayalam label is in src/ui/i18n.js.
-// unit: what the price is per. kg products are weighed; masala is counted and priced by the packet.
-// startRate is used until Alex sets a rate for the day (a "rate" entry). Prices change daily,
-// so the app asks for the day's rates before the first sale. The rate only suggests an amount
-// and spots typos. null = no suggestion.
-export const PRODUCTS = {
-  chicken: { live: true, unit: 'kg', startRate: 160 },  // counted in birds, priced by the kg
-  meat: { live: false, unit: 'kg', startRate: null },
-  ellu: { live: false, unit: 'kg', startRate: null },
-  masala: { live: false, unit: 'packet', startRate: null }, // counted in packets, priced per packet
-};
-const byPacket = (p) => PRODUCTS[p]?.unit === 'packet';
-export const DEFAULT_PRODUCT = 'chicken';
 
 export const TYPES = [
   'rate',          // the day's rate per kg for a product, set by Alex; carries over until changed
@@ -59,6 +51,7 @@ export const EDITABLE_SETTINGS = {
 export function mergeSettings(saved) {
   const out = { ...SETTINGS };
   for (const [k, ok] of Object.entries(EDITABLE_SETTINGS)) if (saved && ok(saved[k])) out[k] = saved[k];
+  out.products = mergeProducts(saved?.products); // each product is checked on its own in products.js
   return out;
 }
 
@@ -144,8 +137,9 @@ export function checkEntry(e, { rate, settings = SETTINGS } = {}) {
   for (const f of ['birds', 'packets', 'kg']) if (has(f) && Math.abs(e[f]) > LIMITS.stock) err(f, `${f} must be ${LIMITS.stock} or less`);
   if (has('amount') && Math.abs(e.amount) > LIMITS.amount) err('amount', `amount must be ₹${LIMITS.amount.toLocaleString('en-IN')} or less`);
 
-  const product = e.product ? PRODUCTS[e.product] : null;
-  if (e.product && !product) err('product', `unknown product "${e.product}" (use ${Object.keys(PRODUCTS).join(', ')})`);
+  const catalogue = settings.products ?? PRODUCTS;
+  const product = e.product ? catalogue[e.product] : null;
+  if (e.product && !product) err('product', `unknown product "${e.product}" (use ${Object.keys(catalogue).join(', ')})`);
   const live = product?.live;
   const packet = product?.unit === 'packet';
 
@@ -258,11 +252,12 @@ export function checkEntry(e, { rate, settings = SETTINGS } = {}) {
 
 // The day's rate for a product: the latest "rate" entry on or before that date,
 // else the product's starting rate. Several rate entries on one day: the last one counts.
-export function rateLookup(entries) {
+export function rateLookup(entries, settings = SETTINGS) {
+  const catalogue = settings.products ?? PRODUCTS;
   const byProduct = new Map();
   for (const raw of entries) {
     const e = normalizeEntry(raw);
-    if (e.type !== 'rate' || checkEntry(e).errors.length) continue;
+    if (e.type !== 'rate' || checkEntry(e, { settings }).errors.length) continue;
     if (!byProduct.has(e.product)) byProduct.set(e.product, []);
     byProduct.get(e.product).push(e);
   }
@@ -270,7 +265,7 @@ export function rateLookup(entries) {
   return (date, product = DEFAULT_PRODUCT) => {
     let found = null;
     for (const e of byProduct.get(product) ?? []) if (e.date <= date) found = e;
-    return found ? found.amount : PRODUCTS[product]?.startRate ?? null;
+    return found ? found.amount : catalogue[product]?.startRate ?? null;
   };
 }
 
@@ -296,13 +291,15 @@ export function commonValues(entries, field, { type = 'sale', product, limit = 1
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([v]) => v);
 }
 
-const emptyStock = () => Object.fromEntries(Object.keys(PRODUCTS).map((p) => [p, { birds: 0, packets: 0, kg: 0 }]));
+const emptyStock = (catalogue) => Object.fromEntries(Object.keys(catalogue).map((p) => [p, { birds: 0, packets: 0, kg: 0 }]));
 const sum = (list, f) => list.reduce((s, e) => s + (e[f] ?? 0), 0);
 
 export function computeLedger(rawEntries, settings = SETTINGS) {
   const accepted = [];
   const rejected = [];
-  const rateOn = rateLookup(rawEntries);
+  const catalogue = settings.products ?? PRODUCTS;
+  const byPacket = (p) => catalogue[p]?.unit === 'packet';
+  const rateOn = rateLookup(rawEntries, settings);
   for (const raw of rawEntries) {
     const e = normalizeEntry(raw);
     const { errors, warnings } = checkEntry(e, { rate: e.product ? rateOn(e.date, e.product) : null, settings });
@@ -343,13 +340,13 @@ export function computeLedger(rawEntries, settings = SETTINGS) {
       cash = 0;
       flags.push('no opening cash before this day: cash started from 0');
     }
-    if (!stock) stock = emptyStock();
+    if (!stock) stock = emptyStock(catalogue);
     for (const o of of('opening').filter((e) => e.product)) stock[o.product] = { birds: o.birds ?? 0, packets: o.packets ?? 0, kg: o.kg ?? 0 };
     for (const e of list) if (['opening', 'delivery', 'count'].includes(e.type)) counted.add(e.product);
 
     const open = { cash, stock: structuredClone(stock) };
     const products = {};
-    for (const p of Object.keys(PRODUCTS)) {
+    for (const p of Object.keys(catalogue)) {
       const sales = of('sale', p);
       const withKg = sales.filter((s) => s.kg > 0);
       const delivered = of('delivery', p);
@@ -390,12 +387,12 @@ export function computeLedger(rawEntries, settings = SETTINGS) {
       if (row.stockKnown && row.sold.kgMissing) flags.push(`${p}: ${row.sold.kgMissing} sale(s) without kg, so kg left is too high by that much`);
       if (row.stockKnown && byPacket(p) && row.close.packets < 0) flags.push(`${p}: more packets sold than were in stock (${row.close.packets})`);
       if (row.died.kgUnknown) flags.push(`${p}: ${row.died.kgUnknown} dead bird(s) without kg, so kg left is too high by that much`);
-      if (row.stockKnown && PRODUCTS[p].live && row.close.birds < 0) flags.push(`${p}: more birds sold than were in stock (${row.close.birds})`);
-      if (row.stockKnown && PRODUCTS[p].live && row.close.birds > 0 && row.close.kg < 0)
+      if (row.stockKnown && catalogue[p].live && row.close.birds < 0) flags.push(`${p}: more birds sold than were in stock (${row.close.birds})`);
+      if (row.stockKnown && catalogue[p].live && row.close.birds > 0 && row.close.kg < 0)
         flags.push(`${p}: ${row.close.birds} bird(s) left but the paper kg is below 0 (${row.close.kg} kg)`);
       // When the last bird is sold, whatever kg is left on paper is the batch's real weight drift.
       row.drift = null;
-      if (row.stockKnown && PRODUCTS[p].live && row.close.birds === 0 && before.birds + row.delivered.birds > 0) {
+      if (row.stockKnown && catalogue[p].live && row.close.birds === 0 && before.birds + row.delivered.birds > 0) {
         row.drift = row.close.kg;
         if (settings.kgDriftAlert !== null && Math.abs(row.drift) > settings.kgDriftAlert)
           flags.push(`${p}: birds ran out with ${row.drift} kg left on paper (normal is within ±${settings.kgDriftAlert} kg)`);

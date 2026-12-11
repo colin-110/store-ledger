@@ -1,23 +1,25 @@
 import { useEffect, useState } from 'react';
-import { checkEntry, normalizeEntry, PRODUCTS } from '../core/ledger.js';
+import { checkEntry, normalizeEntry } from '../core/ledger.js';
+import { productIds } from '../core/products.js';
 import { useStore } from './StoreContext.js';
 
 // The day's rate per product, filled in with the last rate set. Before the day's first sale (first = true)
 // Alex saves all of them with one button; after that each one can be changed on its own,
 // in a closed fold (folded = true) that opens when tapped.
-export default function RateBox({ t, date, entries, rateOn, save, first, folded = false }) {
+export default function RateBox({ t, date, entries, rateOn, save, settings, first, folded = false }) {
+  const ids = productIds(t.products); // hidden products are not sold, so they need no rate
   const store = useStore();
   const current = (p) => rateOn(date, p) ?? '';
   const [values, setValues] = useState({});
   const [flash, setFlash] = useState('');
-  useEffect(() => setValues(Object.fromEntries(Object.keys(PRODUCTS).map((p) => [p, current(p)]))), [date, rateOn]);
+  useEffect(() => setValues(Object.fromEntries(ids.map((p) => [p, current(p)]))), [date, rateOn, ids.join()]);
 
   const toEntry = (p) => normalizeEntry({ date, type: 'rate', product: p, amount: values[p] });
   const show = (message) => { setFlash(message); setTimeout(() => setFlash(''), 3000); };
 
   const setRate = (p) => {
     const entry = toEntry(p);
-    const { errors } = checkEntry(entry);
+    const { errors } = checkEntry(entry, { settings });
     if (errors.length) return setFlash(errors[0].message);
     // One rate per product per day: change today's if there is one, otherwise add it.
     const existing = entries.find((e) => e.type === 'rate' && e.product === p && normalizeEntry(e).date === date);
@@ -28,17 +30,17 @@ export default function RateBox({ t, date, entries, rateOn, save, first, folded 
 
   // Morning: every filled box is saved; an empty box means that product is not sold today.
   const setAll = () => {
-    const filled = Object.keys(PRODUCTS).filter((p) => String(values[p] ?? '').trim() !== '').map(toEntry);
-    const bad = filled.map((e) => checkEntry(e).errors[0]).find(Boolean);
+    const filled = ids.filter((p) => String(values[p] ?? '').trim() !== '').map(toEntry);
+    const bad = filled.map((e) => checkEntry(e, { settings }).errors[0]).find(Boolean);
     if (bad) return setFlash(bad.message);
     if (!filled.length) return setFlash(t('oneRate'));
     for (const e of filled) save(e).catch((err) => setFlash(err.message));
     show(t('saved'));
   };
 
-  const boxes = Object.keys(PRODUCTS).map((p) => (
+  const boxes = ids.map((p) => (
         <div className="row" key={p}>
-          <span className="rate-name">{t(`product_${p}`)} <small>{t(PRODUCTS[p].unit === 'packet' ? 'perPacket' : 'perKg')}</small></span>
+          <span className="rate-name">{t(`product_${p}`)} <small>{t(`per_${p}`)}</small></span>
           <input inputMode="numeric" value={values[p] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [p]: e.target.value }))} />
           {!first && <button type="button" disabled={String(values[p] ?? '') === String(current(p))} onClick={() => setRate(p)}>{t('set')}</button>}
         </div>

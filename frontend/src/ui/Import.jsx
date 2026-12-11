@@ -6,11 +6,11 @@ import { todayIso } from '../core/format.js';
 import { forSaving } from '../data/store.js';
 import { useStore } from './StoreContext.js';
 
-export default function Import({ t, entries }) {
+export default function Import({ t, entries, settings }) {
   const store = useStore();
   const [rows, setRows] = useState(null);
   const [status, setStatus] = useState('');
-  const preview = useMemo(() => (rows ? computeLedger(rows) : null), [rows]);
+  const preview = useMemo(() => (rows ? computeLedger(rows, settings) : null), [rows, settings]);
   const already = entries.some((e) => e.source === 'csv');
 
   const read = async (file) => {
@@ -18,7 +18,7 @@ export default function Import({ t, entries }) {
     setRows(parseCsv(await file.text()));
   };
   const upload = async () => {
-    const good = rows.map(normalizeEntry).filter((e) => !checkEntry(e).errors.length);
+    const good = rows.map(normalizeEntry).filter((e) => !checkEntry(e, { settings }).errors.length);
     const count = await store.importEntries(good.map((e) => forSaving(e, 'csv')));
     setStatus(`${t('importDone')}: ${count}`);
     setRows(null);

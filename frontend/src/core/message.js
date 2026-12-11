@@ -1,6 +1,6 @@
 // The day's WhatsApp message for the owner, in the language chosen on the phone.
 // Plain text in, plain text out: a backend could send the same message.
-import { PRODUCTS, SETTINGS } from './ledger.js';
+import { SETTINGS } from './ledger.js';
 import { quantity, rupees as rs } from './format.js';
 
 // The day's accounts for the owner, in the order of the notebook:
@@ -15,22 +15,24 @@ export function daySummary(day, t, { showRate = false, lang = 'en', shopName = S
   // one with nothing sold or received that day is a single line with what is left.
   for (const [p, r] of Object.entries(day.products)) {
     const q = (o) => quantity(p, o, t);
+    const product = t.products[p];
     const moved = r.sold.count || r.died.birds || r.delivered.kg || r.delivered.packets || r.delivered.birds;
+    if (!moved && product.hidden) continue; // not sold any more and nothing happened today
     if (!moved) {
       const left = r.stockKnown ? `*${q(r.close)}*` : t('notCounted');
       lines.push(`*${t(`product_${p}`)}* ${t('left')}: ${left}`, '');
       continue;
     }
-    const perUnit = t(PRODUCTS[p].unit === 'packet' ? 'perPacket' : 'perKg').replace('₹', ''); // "/kg"
+    const perUnit = t(`per_${p}`).replace('₹', ''); // "/kg"
     lines.push(`*${t(`product_${p}`)}*${r.rate ? ` (${t('rateWord')} ₹${r.rate}${perUnit})` : ''}`);
     if (r.stockKnown) lines.push(`${t('start')}: ${q(day.open.stock[p])}`);
     if (r.delivered.kg || r.delivered.packets || r.delivered.birds) lines.push(`+ ${t('received')}: ${q(r.delivered)}`);
     if (r.sold.count) {
-      const avg = showRate && r.sold.ratePerKg && PRODUCTS[p].unit === 'kg' ? ` (${t('avg')} ₹${r.sold.ratePerKg}/kg)` : '';
+      const avg = showRate && r.sold.ratePerKg && product.unit === 'kg' ? ` (${t('avg')} ₹${r.sold.ratePerKg}/kg)` : '';
       lines.push(`− ${t('sold')}: ${q(r.sold)} = ${rs(r.sold.amount)}${avg}`);
     }
     if (r.died.birds) lines.push(`− ${t('died')}: ${r.died.birds} ${t('birds')}`);
-    if (r.stockKnown) lines.push(`= ${t('left')}: *${q(r.close)}*${PRODUCTS[p].unit === 'kg' ? ` (${t('onPaper')})` : ''}`);
+    if (r.stockKnown) lines.push(`= ${t('left')}: *${q(r.close)}*${product.unit === 'kg' ? ` (${t('onPaper')})` : ''}`);
     // The birds ran out today: the kg left on paper is the real weight difference of the batch.
     if (r.drift !== null) lines.push(`${t('weightDiff')}: ${r.drift > 0 ? '+' : ''}${r.drift} kg`);
     lines.push('');

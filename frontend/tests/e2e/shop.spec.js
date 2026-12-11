@@ -167,3 +167,38 @@ test('the backend being down is shown on the page', async ({ page }) => {
   await expect(page.getByText(/503 down for maintenance/)).toBeVisible();
   failedRequests = []; // this test fails the request on purpose
 });
+
+test('Settings: add eggs, give them a rate, sell some, and see the stock go down', async ({ page, request }) => {
+  await page.goto('/alex');
+  await tab(page, 'Settings').click();
+  const card = page.locator('.card', { has: page.locator('strong', { hasText: /^Products$/ }) });
+  await card.getByRole('button', { name: 'Add a product' }).click();
+  await card.getByLabel('Name in Malayalam').fill('മുട്ട');
+  await card.getByLabel('Name in English').fill('Eggs');
+  await card.getByRole('radio', { name: 'By count' }).click();
+  await card.getByLabel(/called, in English/).fill('egg');
+  await card.getByRole('button', { name: 'Add' }).click();
+  await expect.poll(async () => (await (await request.get(`${API}/settings`)).json()).products?.eggs?.unit).toBe('packet');
+
+  // Stock and rate, from Settings
+  const stock = page.locator('form', { has: page.locator('strong', { hasText: 'Correct stock' }) });
+  await stock.getByRole('button', { name: 'Eggs' }).click();
+  await stock.locator('label', { hasText: /^egg/ }).getByRole('textbox').fill('90');
+  await stock.getByRole('button', { name: 'Save' }).click();
+  const rates = page.locator('.card', { has: page.locator('strong', { hasText: "Today's rates" }) });
+  const eggRow = rates.locator('.row', { hasText: 'Eggs' });
+  await eggRow.getByRole('textbox').fill('7');
+  await eggRow.getByRole('button').click();
+
+  // Sell a dozen
+  await tab(page, 'Sale').click();
+  await page.locator('form').getByRole('button', { name: 'Eggs' }).click();
+  await page.locator('form label', { hasText: /^egg/ }).getByRole('textbox').fill('12');
+  await expect(page.getByLabel(/Amount paid/)).toHaveValue('84');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(strip(page)).toContainText('Eggs');
+  await expect(strip(page)).toContainText('₹7 ₹/egg');
+  await expect(strip(page)).toContainText('Left 78 egg');
+  const log = await writes(request);
+  expect(log.filter((w) => w.path === '/entries').map((w) => w.body.type)).toEqual(['count', 'rate', 'sale']);
+});

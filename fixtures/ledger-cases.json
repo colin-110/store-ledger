@@ -1,5 +1,5 @@
 {
-  "about": "Shop rules as data: entries in, expected results out. Expected numbers were worked out by hand. tests/core/fixtures.test.js runs these against src/core/ledger.js; a backend in another language (e.g. Python) should load this file and pass the same cases. Only the fields listed under expect are compared. Within a day, entries are ordered by 'line'. A case may give 'settings' (the shop settings Alex can change); missing ones use the defaults in SETTINGS.",
+  "about": "Shop rules as data: entries in, expected results out. Expected numbers were worked out by hand. tests/core/fixtures.test.js runs these against src/core/ledger.js; a backend in another language (e.g. Python) should load this file and pass the same cases. Only the fields listed under expect are compared. Within a day, entries are ordered by 'line'. A case may give 'settings' (the shop settings Alex can change, including 'products' he added: see frontend/src/core/products.js); missing ones use the defaults in SETTINGS.",
   "cases": [
     {
       "name": "cash in hand: only cash sales go in the drawer",
@@ -845,6 +845,151 @@
           {
             "date": "2026-01-01",
             "warnings": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a product Alex added (eggs, counted) is stocked, sold and carried like masala",
+      "settings": {
+        "products": {
+          "eggs": {
+            "en": "Eggs",
+            "ml": "മുട്ട",
+            "unit": "packet",
+            "unitEn": "egg",
+            "order": 1
+          }
+        }
+      },
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "count",
+          "product": "eggs",
+          "packets": 90
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "eggs",
+          "packets": 12,
+          "amount": 84
+        },
+        {
+          "date": "2026-01-02",
+          "type": "delivery",
+          "product": "eggs",
+          "packets": 30
+        },
+        {
+          "date": "2026-01-02",
+          "type": "sale",
+          "product": "eggs",
+          "packets": 6,
+          "amount": 42,
+          "mode": "gpay"
+        }
+      ],
+      "expect": {
+        "rejected": 0,
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 84,
+            "stock": {
+              "eggs": {
+                "packets": 78
+              }
+            },
+            "stockKnown": {
+              "eggs": true
+            }
+          },
+          {
+            "date": "2026-01-02",
+            "closeCash": 84,
+            "sales": 42,
+            "stock": {
+              "eggs": {
+                "packets": 102
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "entries for a product that is not in the list are rejected",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "eggs",
+          "packets": 6,
+          "amount": 42
+        }
+      ],
+      "expect": {
+        "rejected": 1,
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "a hidden product still counts: its old stock carries on",
+      "settings": {
+        "products": {
+          "ellu": {
+            "hidden": true
+          }
+        }
+      },
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "product": "ellu",
+          "kg": 4
+        },
+        {
+          "date": "2026-01-02",
+          "type": "sale",
+          "product": "ellu",
+          "kg": 1,
+          "amount": 700
+        }
+      ],
+      "expect": {
+        "rejected": 0,
+        "days": [
+          {
+            "date": "2026-01-02",
+            "closeCash": 700,
+            "stock": {
+              "ellu": {
+                "kg": 3
+              }
+            }
           }
         ]
       }

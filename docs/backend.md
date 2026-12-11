@@ -69,7 +69,7 @@ The server sets `id` (any string) and `createdAt` (ISO 8601 time, e.g. `2026-12-
 |---|---|---|
 | `date` | string `YYYY-MM-DD` | required |
 | `type` | string | required: `rate`, `opening`, `delivery`, `sale`, `death`, `other_income`, `payout`, `gpay_total`, `credit_paid`, `written_total`, `count`, `credit_old` |
-| `product` | string or null | `chicken`, `meat`, `ellu`, `masala` |
+| `product` | string or null | a product id: `chicken`, `meat`, `ellu`, `masala`, or one Alex added (lowercase letters, digits and `_`, at most 30: `PRODUCT_ID` in `products.js`) |
 | `birds`, `packets`, `kg`, `amount` | number or null | 0 or more; birds, packets and kg at most 1000; amount at most 1,00,00,000 (`LIMITS` in `ledger.js`) |
 | `mode` | string or null | `cash`, `gpay`, `credit` |
 | `customer`, `label`, `note` | string or null | at most 200 characters. A credit sale and old credit need a customer |
@@ -88,8 +88,9 @@ Refuse any other field. These are the same checks as `firestore.rules`; the deta
 | `maxKgPerSale` | number | more than 0, at most 1000 |
 | `rateWarnLow` | number | between 0 and 1 (0.6 = ask below 60% of the day's rate) |
 | `rateWarnHigh` | number | more than 1, at most 10 |
+| `products` | map of product id → product | at most 50. Each: `en`, `ml` (names, up to 40 characters), `unit` (`kg` or `packet`, meaning counted), `unitEn`, `unitMl` (what one piece is called), `hidden` (boolean), `order` (number). The app always sends the whole map. |
 
-Refuse any other field. Same checks as `EDITABLE_SETTINGS` in `frontend/src/core/ledger.js` and `validSettings` in `firestore.rules`.
+Refuse any other field. Same checks as `EDITABLE_SETTINGS` in `frontend/src/core/ledger.js`, `mergeProducts` in `frontend/src/core/products.js` (a product that fails is ignored, the rest still load) and `validSettings` in `firestore.rules`. Entries for a product that is not in the list are rejected by `checkEntry`, so a backend that works out totals needs the product list too.
 
 ## Moving the arithmetic too
 

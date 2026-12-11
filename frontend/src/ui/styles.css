@@ -63,3 +63,6 @@ tbody tr { cursor: pointer; }
 .numbox .arrows button:active { background: var(--line); }
 label.check { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
 label.check input { width: auto; }
+ul.products { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+ul.products .row { justify-content: space-between; align-items: center; }
+.product-form { display: grid; gap: 0.75rem; padding: 0.75rem 0; }

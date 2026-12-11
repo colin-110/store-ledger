@@ -16,8 +16,11 @@ const listAfter = (marker) => {
 test('the rules allow exactly the app\'s entry types', () => {
   expect(listAfter('d.type in')).toEqual([...TYPES].sort());
 });
-test('the rules allow exactly the app\'s products', () => {
-  expect(listAfter('d.product in')).toEqual(Object.keys(PRODUCTS).sort());
+test('the rules accept product ids the way the app makes them', async () => {
+  const { PRODUCT_ID, MAX_PRODUCTS } = await import('../../src/core/products.js');
+  expect(rules).toContain(`d.product.matches('${PRODUCT_ID.source}')`);
+  for (const id of Object.keys(PRODUCTS)) expect(PRODUCT_ID.test(id)).toBe(true);
+  expect(rules).toContain(`d.products.size() <= ${MAX_PRODUCTS}`);
 });
 test('the rules allow exactly the app\'s payment modes', () => {
   expect(listAfter('d.mode in')).toEqual([...MODES].sort());
@@ -36,5 +39,5 @@ test('the rules allow exactly the settings Alex can change', async () => {
   const { EDITABLE_SETTINGS } = await import('../../src/core/ledger.js');
   const at = rules.indexOf('function validSettings');
   const list = rules.slice(rules.indexOf('hasOnly([', at) + 9, rules.indexOf('])', at));
-  expect([...list.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()).toEqual(Object.keys(EDITABLE_SETTINGS).sort());
+  expect([...list.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()).toEqual([...Object.keys(EDITABLE_SETTINGS), 'products'].sort());
 });

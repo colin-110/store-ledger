@@ -1,6 +1,7 @@
 // The Sale, Stock and Money forms. Each kind of entry shows only the boxes it needs.
 import { useEffect, useMemo, useState } from 'react';
-import { checkEntry, commonValues, normalizeEntry, PRODUCTS, stockOn, suggestAmount } from '../core/ledger.js';
+import { checkEntry, commonValues, normalizeEntry, stockOn, suggestAmount } from '../core/ledger.js';
+import { productIds } from '../core/products.js';
 import { changeText, joinKg, quantity, rupees } from '../core/format.js';
 import { Buttons123, Chips, NumberBox } from './controls.jsx';
 
@@ -26,8 +27,11 @@ export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, sav
   const set = (k, v) => { setConfirm(null); setF((old) => ({ ...old, [k]: v })); };
 
   const product = kind === 'death' ? 'chicken' : f.product;
-  const live = PRODUCTS[product]?.live;
-  const unit = PRODUCTS[product]?.unit;
+  const products = t.products;
+  // Counted products name their own pieces: "Packets" for masala, "Eggs" for eggs.
+  const countLabel = (k) => (k === 'packets' ? t(`count_${product}`) : t(k));
+  const live = products[product]?.live;
+  const unit = products[product]?.unit;
   const splitKg = kind === 'sale' && unit === 'kg';
   const weight = splitKg ? joinKg(f.kgWhole, f.grams) : { kg: f.kg };
   const fields = FIELDS[kind].filter(
@@ -94,20 +98,20 @@ export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, sav
         <Chips value={kind} options={kinds} label={(k) => t(`type_${k}`)} onChange={(k) => { setKind(k); setErrors([]); setConfirm(null); }} />
       )}
       {fields.includes('product') && (
-        <Chips value={f.product} options={Object.keys(PRODUCTS)} label={(p) => t(`product_${p}`)} onChange={(p) => set('product', p)} />
+        <Chips value={f.product} options={productIds(products)} label={(p) => t(`product_${p}`)} onChange={(p) => set('product', p)} />
       )}
       {['birds', 'packets'].filter((k) => fields.includes(k)).map((k) =>
         // At the counter one customer takes 1, 2 or 3, so those are buttons; stock is a type-or-pick box.
         // htmlFor ties the label to the box, so tapping the word does not press the "1" button inside it.
         kind === 'sale' ? (
-          <label key={k} htmlFor={`sale-${k}`}>{t(k)}
+          <label key={k} htmlFor={`sale-${k}`}>{countLabel(k)}
             <div className="row">
               <Buttons123 value={f[k]} onPick={(n) => set(k, n)} />
               <NumberBox id={`sale-${k}`} value={f[k]} onChange={(v) => set(k, v)} />
             </div>
           </label>
         ) : (
-          <label key={k}>{t(k)}
+          <label key={k}>{countLabel(k)}
             <NumberBox value={f[k]} onChange={(v) => set(k, v)} />
           </label>
         )

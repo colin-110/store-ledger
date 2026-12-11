@@ -1,11 +1,12 @@
 // Settings: put every figure right in one place, for starting fresh or after days not entered.
 // Opening cash for the day, stock as it really is, credit from before the app, the day's rates,
-// and the shop settings (saved in the database, so they apply on every phone).
+// the products sold (add, rename, hide), and the shop settings (saved in the database, so they apply on every phone).
 import { useEffect, useState } from 'react';
 import { checkEntry, EDITABLE_SETTINGS, normalizeEntry } from '../core/ledger.js';
 import { useStore } from './StoreContext.js';
 import EntryForm from './EntryForm.jsx';
 import RateBox from './RateBox.jsx';
+import Products from './Products.jsx';
 
 export default function Settings(props) {
   const { t, date, entries, rateOn, save, settings } = props;
@@ -14,7 +15,8 @@ export default function Settings(props) {
       <OpeningCash t={t} date={date} entries={entries} save={save} />
       <EntryForm {...props} kinds={['count']} title={t('type_count')} help={t('stockHelp')} />
       <EntryForm {...props} kinds={['credit_old']} title={t('type_credit_old')} help={t('oldCreditHelp')} />
-      <RateBox t={t} date={date} entries={entries} rateOn={rateOn} save={save} first={false} />
+      <RateBox t={t} date={date} entries={entries} rateOn={rateOn} save={save} settings={settings} first={false} />
+      <Products t={t} entries={entries} />
       <ShopSettings t={t} settings={settings} />
     </>
   );

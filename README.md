@@ -15,7 +15,7 @@ A phone-friendly website where Alex records stock, sales, dead birds, payouts an
 - **Entries during the day:** sale (chicken, meat, ellu or masala; cash, GPay or credit), stock received, dead birds, payouts, other income, credit paid back.
 - **Little typing:** weights are picked from his most common past values or typed; the amount is filled in from the day's rate and can be changed. The amount saved is always what the customer paid.
 - **Day's rate:** prices change every day, so the first time Alex opens his screens each day they ask for each product's rate (₹/kg, masala ₹/packet), filled in with the last one. A rate can still be changed later in the day from a closed fold below the sale form, or from Settings.
-- **Settings (Alex only):** put any figure right, for starting fresh or after days that were not entered: the day's opening cash, the stock he actually has, credit customers owed from before the app, the day's rates, and the shop settings (shop name on the WhatsApp message, whether the owner sees ₹/kg, and when the app asks "Save anyway?").
+- **Settings (Alex only):** put any figure right, for starting fresh or after days that were not entered: the day's opening cash, the stock he actually has, credit customers owed from before the app, the day's rates, the products he sells (add one such as eggs, by weight or by count, with Malayalam and English names; rename or hide any product), and the shop settings (shop name on the WhatsApp message, whether the owner sees ₹/kg, and when the app asks "Save anyway?").
 - **Totals:** cash in hand, stock left (chicken in birds and kg, meat and ellu in kg, masala in packets), money owed per customer, all carried from day to day. Stock is counted for a product only once some stock of it has been entered; until then "left" shows as not counted.
 - **Credit:** a customer who pays back more than the records show they owe is settling a debt from before the records. That is listed on its own and does not count against their next credit sale.
 - **Owner:** opens the main address to see each day, the history and who owes money, without changing anything. Alex can also send the day's summary on WhatsApp.
@@ -78,8 +78,8 @@ One row per line written in the notebook:
 |---|---|
 | `date` | `2026-12-01` or `1/12/2026` |
 | `type` | `rate`, `opening`, `delivery`, `sale`, `death`, `other_income`, `payout`, `gpay_total`, `credit_paid`, `written_total`, `count` (a stock correction: what Alex actually has at that point; an empty field stays as it was), `credit_old` (what a customer owed before the app: adds to what they owe, not a sale or cash) |
-| `product` | `chicken` (default), `meat`, `ellu`, `masala` |
-| `birds`, `packets`, `kg`, `amount` | numbers; leave empty if not written. `birds` is for chicken only, `packets` for masala only (masala has no kg). For `rate`, `amount` is the ₹/kg, or ₹/packet for masala |
+| `product` | `chicken` (default), `meat`, `ellu`, `masala`, or the id of a product added in Settings (e.g. `eggs`) |
+| `birds`, `packets`, `kg`, `amount` | numbers; leave empty if not written. `birds` is for chicken only; `packets` is the count for any product sold by count (masala, eggs…), which has no kg. For `rate`, `amount` is the ₹/kg, or the price of one piece for a counted product |
 | `mode` | `cash` (default), `gpay`, `credit` |
 | `customer` | for credit; a label like "Customer A", never a real name |
 | `label` | what a payout or other income was for; for `written_total`: `sales`, `closing` or `cash` |
@@ -89,7 +89,7 @@ One row per line written in the notebook:
 
 ## Settings
 
-Alex changes the shop name, whether the owner sees ₹/kg, and the "Save anyway?" limits on the Settings tab; they are saved in the database (`settings/shop`). The defaults, and the rest, are at the top of `frontend/src/core/ledger.js`: the starting rate per product (used until Alex sets a day's rate) and `kgDriftAlert`: the kg difference when the chicken runs out is always shown, and setting a number here flags anything beyond it.
+Alex changes the products, the shop name, whether the owner sees ₹/kg, and the "Save anyway?" limits on the Settings tab; they are saved in the database (`settings/shop`). The four built-in products are in `frontend/src/core/products.js`. The defaults, and the rest, are at the top of `frontend/src/core/ledger.js`: the starting rate per product (used until Alex sets a day's rate) and `kgDriftAlert`: the kg difference when the chicken runs out is always shown, and setting a number here flags anything beyond it.
 
 ## What it gets wrong
 
