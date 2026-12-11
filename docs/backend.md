@@ -31,6 +31,9 @@ The screens only ever use these calls, and both adapters provide them (`frontend
 | `importEntries(list)` | saves many entries at once (the CSV import); returns how many |
 | `subscribeSettings(onSettings, onError)` | calls `onSettings(fields)` with the saved shop settings (`{}` before any are saved) now and whenever they change |
 | `saveSettings(fields)` | saves some of the shop settings, keeping the others |
+| `subscribeCustomers(onCustomers, onError)` | calls `onCustomers(list)` with every saved credit customer (name and phone number) now and whenever they change |
+| `saveCustomer(id, fields)` | `id` null: adds a customer; otherwise changes the fields given |
+| `deleteCustomer(id)` | removes one customer (their credit entries stay) |
 
 ## Switching to your server
 
@@ -41,7 +44,7 @@ VITE_DATA_BACKEND=api
 VITE_API_URL=https://your-server.example
 ```
 
-The Firestore keys are then not needed. The server must allow the site's address in its CORS settings.
+The Firestore keys are then not needed. The server must allow the site's origin (its domain) in its CORS settings.
 
 ## The endpoints
 
@@ -56,8 +59,12 @@ All JSON. `frontend/src/data/api.js` calls exactly these.
 | `POST /entries/import` | `{ "entries": [ ... ] }` | `{ "count": n }` |
 | `GET /settings` | | the saved shop settings, `{}` if none |
 | `PUT /settings` | the settings to change | all the saved settings |
+| `GET /customers` | | every saved customer, as a list |
+| `POST /customers` | `{ "name", "phone" }` | the saved customer, with its `id` |
+| `PATCH /customers/{id}` | the fields to change | the changed customer |
+| `DELETE /customers/{id}` | | `204`, no body |
 
-Any error is a non-2xx status; its body text is shown on screen. The app asks for `GET /entries` and `GET /settings` every 5 seconds (`POLL_MS` in `api.js`) and straight after each change.
+Any error is a non-2xx status; its body text is shown on screen. The app asks for `GET /entries`, `GET /settings` and `GET /customers` every 5 seconds (`POLL_MS` in `api.js`) and straight after each change.
 
 `frontend/tests/e2e/fake-server.js` is a working example of all of these in about 70 lines; the browser tests run the real site against it.
 
@@ -88,6 +95,7 @@ Refuse any other field. These are the same checks as `firestore.rules`; the deta
 | `maxKgPerSale` | number | more than 0, at most 1000 |
 | `rateWarnLow` | number | between 0 and 1 (0.6 = ask below 60% of the day's rate) |
 | `rateWarnHigh` | number | more than 1, at most 10 |
+| `upiId` | string | Alex's UPI ID for credit reminders, like `9876543210@okaxis` (`UPI_ID` in `ledger.js`), or `''` for none |
 | `products` | map of product id → product | at most 50. Each: `en`, `ml` (names, up to 40 characters), `unit` (`kg` or `packet`, meaning counted), `unitEn`, `unitMl` (what one piece is called), `hidden` (boolean), `order` (number). The app always sends the whole map. |
 
 Refuse any other field. Same checks as `EDITABLE_SETTINGS` in `frontend/src/core/ledger.js`, `mergeProducts` in `frontend/src/core/products.js` (a product that fails is ignored, the rest still load) and `validSettings` in `firestore.rules`. Entries for a product that is not in the list are rejected by `checkEntry`, so a backend that works out totals needs the product list too.
@@ -99,3 +107,14 @@ If the server should also work out the totals (for a report, or to send the What
 ## Moving the data
 
 In Settings → Import, "Download all entries as CSV" gives every entry; `POST /entries/import` takes them back in.
+
+## A customer
+
+The Credit list keeps a phone number for each credit customer, so Alex can send a reminder (a photo through the phone's Share menu, or a WhatsApp text). The owner's screens never show the numbers.
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | string | required, 1 to 200 characters. The same name as `customer` in the credit entries; names match whatever the case |
+| `phone` | string or null | digits with an optional `+` in front, 6 to 15 digits, as `cleanPhone` in `frontend/src/core/credit.js` makes it (`+919876543210`) |
+
+Refuse any other field. Phone numbers are personal data: a server of your own should only answer people who are signed in.

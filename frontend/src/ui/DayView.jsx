@@ -4,16 +4,19 @@ import { useState } from 'react';
 import { normalizeEntry } from '../core/ledger.js';
 import { changeText, quantity, rupees } from '../core/format.js';
 import { daySummary } from '../core/message.js';
+import { entryTime } from '../core/credit.js';
 import { useStore } from './StoreContext.js';
 import EntryForm, { editable } from './EntryForm.jsx';
 
-export default function DayView({ t, lang, worker, date, entries, ledger, settings, rateOn, save }) {
+export default function DayView({ t, lang, worker, date, entries, ledger, settings, rateOn, save, customers }) {
   const store = useStore();
   const [open, setOpen] = useState(null); // the id of the entry tapped open
   const [armed, setArmed] = useState(false); // Delete was tapped once
   const [problem, setProblem] = useState('');
   const day = ledger.days.find((d) => d.date === date);
-  const todays = entries.filter((e) => normalizeEntry(e).date === date);
+  // In the order they were saved, each with its time (imported pages keep their line order).
+  const todays = entries.filter((e) => normalizeEntry(e).date === date)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.line ?? 0) - (b.line ?? 0));
   const showRate = worker || settings.showRateToOwner;
   if (!day) return <p className="notice">{t('noEntries')}</p>;
 
@@ -108,7 +111,7 @@ export default function DayView({ t, lang, worker, date, entries, ledger, settin
             const e = normalizeEntry(raw);
             const title = [t(`type_${e.type}`), e.product && t(`product_${e.product}`), e.label].filter(Boolean).join(' · ');
             const details = [
-              e.birds !== null && `${e.birds} ${t('birds')}`, e.packets !== null && `${e.packets} ${t(`count_${e.product}`)}`,
+              entryTime(raw), e.birds !== null && `${e.birds} ${t('birds')}`, e.packets !== null && `${e.packets} ${t(`count_${e.product}`)}`,
               e.kg !== null && `${e.kg} kg`, e.mode && t(`mode_${e.mode}`), e.customer, e.note,
             ].filter(Boolean).join(' · ');
             const text = (
@@ -125,7 +128,7 @@ export default function DayView({ t, lang, worker, date, entries, ledger, settin
               <li key={raw.id} className={isOpen ? 'open' : ''}>
                 <button type="button" className="entry" aria-expanded={isOpen} onClick={() => toggle(raw.id)}>{text}</button>
                 {isOpen && (editable(e.type) ? (
-                  <EntryForm t={t} kinds={[e.type]} date={date} entries={entries} ledger={ledger} rateOn={rateOn} save={save} settings={settings}
+                  <EntryForm t={t} kinds={[e.type]} date={date} entries={entries} ledger={ledger} rateOn={rateOn} save={save} settings={settings} customers={customers}
                     editing={raw} onSave={(fields) => change(raw.id, fields)} onCancel={() => toggle(raw.id)}>{del}</EntryForm>
                 ) : (
                   <div className="row">{del}<button type="button" onClick={() => toggle(raw.id)}>{t('cancel')}</button></div>

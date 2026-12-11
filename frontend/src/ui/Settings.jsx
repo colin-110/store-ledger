@@ -74,13 +74,14 @@ function ShopSettings({ t, settings }) {
     maxKgPerSale: String(settings.maxKgPerSale),
     rateWarnLow: String(Math.round(settings.rateWarnLow * 100)),
     rateWarnHigh: String(Math.round(settings.rateWarnHigh * 100)),
+    upiId: settings.upiId,
   });
   const [f, setF] = useState(fromSettings);
   const [message, setMessage] = useState(null);
   useEffect(() => setF(fromSettings()), [settings]);
   const set = (k, v) => { setMessage(null); setF((old) => ({ ...old, [k]: v })); };
 
-  const labels = { shopName: t('shopNameLabel'), maxBirdsPerSale: t('maxBirds'), maxKgPerSale: t('maxKg'), rateWarnLow: t('rateLow'), rateWarnHigh: t('rateHigh') };
+  const labels = { shopName: t('shopNameLabel'), maxBirdsPerSale: t('maxBirds'), maxKgPerSale: t('maxKg'), rateWarnLow: t('rateLow'), rateWarnHigh: t('rateHigh'), upiId: t('upiLabel') };
   const submit = (ev) => {
     ev.preventDefault();
     const num = (v) => (String(v).trim() === '' ? NaN : Number(v));
@@ -91,6 +92,7 @@ function ShopSettings({ t, settings }) {
       maxKgPerSale: num(f.maxKgPerSale),
       rateWarnLow: num(f.rateWarnLow) / 100,
       rateWarnHigh: num(f.rateWarnHigh) / 100,
+      upiId: f.upiId.trim(),
     };
     const bad = Object.keys(fields).filter((k) => !EDITABLE_SETTINGS[k](fields[k]));
     if (bad.length) return setMessage({ bad: true, list: bad.map((k) => labels[k]) });
@@ -101,6 +103,7 @@ function ShopSettings({ t, settings }) {
   return (
     <form className="card" onSubmit={submit}>
       <label>{labels.shopName}<input value={f.shopName} onChange={(e) => set('shopName', e.target.value)} /></label>
+      <label>{labels.upiId}<input value={f.upiId} autoCapitalize="none" autoCorrect="off" onChange={(e) => set('upiId', e.target.value)} /></label>
       <label className="check"><input type="checkbox" checked={f.showRateToOwner} onChange={(e) => set('showRateToOwner', e.target.checked)} /> {t('ownerSeesRate')}</label>
       <strong>{t('warnLimits')}</strong>
       <label>{labels.maxBirdsPerSale}<input inputMode="numeric" value={f.maxBirdsPerSale} onChange={(e) => set('maxBirdsPerSale', e.target.value)} /></label>

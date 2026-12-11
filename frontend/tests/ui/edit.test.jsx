@@ -58,7 +58,7 @@ test('tapping a sale opens it filled in (kg split back into kg and grams); Save 
   const store = fakeStore([...morning, sale]);
   render(<App store={store} worker />);
   await openDay(u);
-  expect(screen.getByText('1 Birds · 1.5 kg · Cash')).toBeTruthy();
+  expect(screen.getByText(/ · 1 Birds · 1.5 kg · Cash$/)).toBeTruthy(); // after the time it was saved
   await openEntry(u, /^Sale · Chicken/);
   expect(screen.getByRole('button', { name: /^Sale · Chicken/ }).getAttribute('aria-expanded')).toBe('true');
   expect(document.getElementById('sale-birds').value).toBe('1');

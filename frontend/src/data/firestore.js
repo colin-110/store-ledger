@@ -59,3 +59,14 @@ export function subscribeSettings(onSettings, onError) {
   return onSnapshot(doc(db, 'settings', 'shop'), (snap) => onSettings(snap.data() ?? {}), (err) => onError(err.code ?? err.message));
 }
 export const saveSettings = (fields) => setDoc(doc(db, 'settings', 'shop'), fields, { merge: true });
+
+// Credit customers' names and phone numbers (Credit list → a customer → number; or Sync from contacts).
+// Calls onCustomers with every saved customer now and after every change.
+const customers = () => collection(db, 'customers');
+export function subscribeCustomers(onCustomers, onError) {
+  return onSnapshot(customers(), (snap) => onCustomers(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), (err) => onError(err.code ?? err.message));
+}
+// id null: a new customer. Otherwise only the fields given change.
+export const saveCustomer = (id, fields) =>
+  id ? updateDoc(doc(db, 'customers', id), fields) : addDoc(customers(), { ...fields, createdAt: serverTimestamp() });
+export const deleteCustomer = (id) => deleteDoc(doc(db, 'customers', id));

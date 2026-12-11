@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { checkEntry, commonValues, normalizeEntry, stockOn, suggestAmount } from '../core/ledger.js';
 import { productIds } from '../core/products.js';
 import { changeText, joinKg, quantity, rupees } from '../core/format.js';
+import { nameKey } from '../core/credit.js';
 import { Buttons123, Chips, NumberBox } from './controls.jsx';
 
 const FIELDS = {
@@ -35,7 +36,7 @@ function fromEntry(raw) {
   };
 }
 
-export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, save, settings, title, help, editing, onSave, onCancel, children }) {
+export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, save, settings, customers = [], title, help, editing, onSave, onCancel, children }) {
   const [kind, setKind] = useState(editing ? editing.type : kinds[0]);
   const [f, setF] = useState(() => (editing ? fromEntry(editing) : blank));
   const [amountTouched, setAmountTouched] = useState(Boolean(editing)); // keep the amount Alex had saved
@@ -59,11 +60,13 @@ export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, sav
 
   // Type-or-pick lists, built from what has been entered before.
   const labelChoices = useMemo(() => commonValues(entries, 'label', { type: kind }), [entries, kind]);
-  const customers = useMemo(() => {
+  const customerNames = useMemo(() => {
     const names = new Set(ledger.creditBalances.map((c) => c.customer));
     for (const e of entries) if (e.customer) names.add(e.customer);
+    // Customers saved with a phone number (Credit list, or synced from contacts) are offered too.
+    for (const c of customers) if (![...names].some((n) => nameKey(n) === nameKey(c.name))) names.add(c.name);
     return [...names].sort();
-  }, [entries, ledger]);
+  }, [entries, ledger, customers]);
 
   // Correct stock: the boxes start at what is on paper now, and Alex changes them to what he actually has.
   const paper = stockOn(ledger, date, product);
@@ -169,7 +172,7 @@ export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, sav
       {fields.includes('customer') && (
         <label>{t('customer')}
           <input list="customer-list" value={f.customer} onChange={(e) => set('customer', e.target.value)} />
-          <datalist id="customer-list">{customers.map((v) => <option key={v} value={v} />)}</datalist>
+          <datalist id="customer-list">{customerNames.map((v) => <option key={v} value={v} />)}</datalist>
         </label>
       )}
       {fields.includes('amount') && (

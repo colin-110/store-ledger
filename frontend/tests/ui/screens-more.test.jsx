@@ -246,7 +246,7 @@ test('the date picker shows an earlier day; History opens a day', async () => {
 
   await u.click(rows[1]);
   expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('₹400');
-  expect(screen.getByDisplayValue('2025-12-31')).toBeTruthy();
+  expect(within(labelled('Date')).getByDisplayValue('2025-12-31')).toBeTruthy();
   expect(screen.getByText(/tea/)).toBeTruthy();
 });
 

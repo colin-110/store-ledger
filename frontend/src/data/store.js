@@ -9,6 +9,9 @@
 //   updateEntry(id, fields)
 //   deleteEntry(id)
 //   importEntries(list)             many at once; resolves to how many were saved
+//   subscribeSettings, saveSettings the shop settings (see docs/backend.md)
+//   subscribeCustomers(onList, onError), saveCustomer(id, fields), deleteCustomer(id)
+//                                   credit customers' names and phone numbers; id null adds one
 import * as firestore from './firestore.js';
 import * as api from './api.js';
 

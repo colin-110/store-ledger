@@ -41,3 +41,8 @@ test('the rules allow exactly the settings Alex can change', async () => {
   const list = rules.slice(rules.indexOf('hasOnly([', at) + 9, rules.indexOf('])', at));
   expect([...list.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()).toEqual([...Object.keys(EDITABLE_SETTINGS), 'products'].sort());
 });
+
+test('the rules accept UPI IDs the way the app checks them', async () => {
+  const { UPI_ID } = await import('../../src/core/ledger.js');
+  expect(rules).toContain(`d.upiId.matches('${UPI_ID.source}')`);
+});

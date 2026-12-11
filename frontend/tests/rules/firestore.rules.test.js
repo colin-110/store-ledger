@@ -109,3 +109,34 @@ test('bad settings are refused', async () => {
   await assertFails(settings({ theme: 'dark' }));
 });
 test('only the one settings document can be written', () => assertFails(settings({ shopName: 'x' }, 'other')));
+
+// ---- customers: credit customers' names and phone numbers ----
+const customer = (data, id = 'c1') => setDoc(doc(db, 'customers', id), data);
+
+test('a customer with a phone number is saved, read, changed and removed', async () => {
+  await assertSucceeds(customer({ name: 'Customer A', phone: '+919876543210', createdAt: serverTimestamp() }));
+  await assertSucceeds(customer({ name: 'Customer B', phone: '04842123456' }, 'c2'));
+  const ref = doc(db, 'customers', 'c1');
+  await assertSucceeds(getDoc(ref));
+  await assertSucceeds(updateDoc(ref, { phone: '+919876500000' }));
+  await assertSucceeds(updateDoc(ref, { phone: null }));
+  await assertSucceeds(deleteDoc(ref));
+});
+test('a bad customer is refused', async () => {
+  await assertFails(customer({ name: '', phone: '+919876543210' }));
+  await assertFails(customer({ name: 'x'.repeat(201), phone: '+919876543210' }));
+  await assertFails(customer({ phone: '+919876543210' }));
+  await assertFails(customer({ name: 'Customer A', phone: '98765 43210' }));
+  await assertFails(customer({ name: 'Customer A', phone: 'call me' }));
+  await assertFails(customer({ name: 'Customer A', phone: 9876543210 }));
+  await assertFails(customer({ name: 'Customer A', phone: '+919876543210', balance: 500 }));
+});
+
+test('a UPI ID is saved; empty clears it; anything else is refused', async () => {
+  await assertSucceeds(settings({ upiId: '9876543210@okaxis' }));
+  await assertSucceeds(settings({ upiId: 'st.josephs-stall@ybl' }));
+  await assertSucceeds(settings({ upiId: '' }));
+  await assertFails(settings({ upiId: 'not a upi' }));
+  await assertFails(settings({ upiId: '9876543210' }));
+  await assertFails(settings({ upiId: 42 }));
+});

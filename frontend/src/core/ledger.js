@@ -17,6 +17,7 @@ export const SETTINGS = {
   rateWarnHigh: 1.4,   // * ...or above 140% of it: probably a typing mistake
   kgDriftAlert: null,  // kg left on paper when the chicken runs out is always shown; set a number (e.g. 3) to flag beyond it
   showRateToOwner: true,  // * the effective ₹/kg is shown on the owner's screen and in the WhatsApp summary
+  upiId: '',           // * Alex's UPI ID, shown on credit reminders ('' = none)
   products: mergeProducts(null), // * the built-in four, plus anything Alex adds (see products.js)
 };
 
@@ -38,6 +39,8 @@ export const TYPES = [
 export const MODES = ['cash', 'gpay', 'credit'];
 // The settings Alex can change, and what each must be. Kept here so the app, the tests and
 // firestore.rules agree (tests/core/rules-match.test.js checks the rules).
+// A UPI ID: name@bank, e.g. 9876543210@okaxis.
+export const UPI_ID = /^[a-zA-Z0-9._-]{2,60}@[a-zA-Z0-9]{2,40}$/;
 export const EDITABLE_SETTINGS = {
   shopName: (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 100,
   showRateToOwner: (v) => typeof v === 'boolean',
@@ -45,6 +48,7 @@ export const EDITABLE_SETTINGS = {
   maxKgPerSale: (v) => typeof v === 'number' && v > 0 && v <= 1000,
   rateWarnLow: (v) => typeof v === 'number' && v > 0 && v < 1,
   rateWarnHigh: (v) => typeof v === 'number' && v > 1 && v <= 10,
+  upiId: (v) => typeof v === 'string' && (v === '' || UPI_ID.test(v)),
 };
 
 // The defaults with Alex's saved settings on top. Anything missing or invalid keeps its default.
@@ -326,6 +330,7 @@ export function computeLedger(rawEntries, settings = SETTINGS) {
   const counted = new Set();
   const credit = new Map();      // what each customer owes, from credit sales in these records
   const fromBefore = new Map();  // paid back beyond that: debt from before the records began
+  const history = new Map();     // each customer's credit lines, oldest first, with what they owe after each
   const days = [];
 
   for (const date of dates) {
@@ -420,8 +425,19 @@ export function computeLedger(rawEntries, settings = SETTINGS) {
     cash = round(cash + money.salesCash + money.otherIncome + money.creditPaidCash - money.payoutsTotal - money.gpayTotal);
     if (cash < 0) flags.push(`cash in hand is below 0 (₹${cash})`);
 
-    for (const s of sales.filter((s) => s.mode === 'credit')) credit.set(s.customer, (credit.get(s.customer) ?? 0) + s.amount);
-    for (const c of of('credit_old')) credit.set(c.customer, (credit.get(c.customer) ?? 0) + c.amount);
+    // Each customer's credit, line by line, for their page on the Credit list.
+    const note = (e) => {
+      if (!history.has(e.customer)) history.set(e.customer, []);
+      history.get(e.customer).push({ id: e.id, date, type: e.type, product: e.product, amount: e.amount, mode: e.mode, balance: round(credit.get(e.customer)) });
+    };
+    for (const s of sales.filter((s) => s.mode === 'credit')) {
+      credit.set(s.customer, (credit.get(s.customer) ?? 0) + s.amount);
+      note(s);
+    }
+    for (const c of of('credit_old')) {
+      credit.set(c.customer, (credit.get(c.customer) ?? 0) + c.amount);
+      note(c);
+    }
     // A payment bigger than what these records say the customer owes settles a debt from before
     // the records began: it is not an advance on the next credit sale.
     money.creditPaidFromBefore = 0;
@@ -429,6 +445,7 @@ export function computeLedger(rawEntries, settings = SETTINGS) {
       const owed = credit.get(c.customer) ?? 0;
       const extra = Math.max(0, c.amount - owed);
       credit.set(c.customer, owed - (c.amount - extra));
+      note(c);
       if (extra) {
         fromBefore.set(c.customer, (fromBefore.get(c.customer) ?? 0) + extra);
         money.creditPaidFromBefore = round(money.creditPaidFromBefore + extra);
@@ -463,7 +480,7 @@ export function computeLedger(rawEntries, settings = SETTINGS) {
     .map(([customer, amount]) => ({ customer, amount: round(amount) }))
     .sort((a, b) => b.amount - a.amount);
 
-  return { days, rejected, creditBalances, creditFromBefore };
+  return { days, rejected, creditBalances, creditFromBefore, creditHistory: Object.fromEntries(history) };
 }
 
 // What is on paper for a product at the end of a date: that day's closing figure,

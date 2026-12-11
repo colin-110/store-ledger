@@ -3,7 +3,7 @@ import { test, expect } from 'vitest';
 import * as firestore from '../../src/data/firestore.js';
 import * as api from '../../src/data/api.js';
 
-const CALLS = ['configured', 'subscribe', 'addEntry', 'updateEntry', 'deleteEntry', 'importEntries', 'subscribeSettings', 'saveSettings'];
+const CALLS = ['configured', 'subscribe', 'addEntry', 'updateEntry', 'deleteEntry', 'importEntries', 'subscribeSettings', 'saveSettings', 'subscribeCustomers', 'saveCustomer', 'deleteCustomer'];
 
 test('Firestore and the REST adapter offer the same calls', () => {
   for (const name of CALLS) {

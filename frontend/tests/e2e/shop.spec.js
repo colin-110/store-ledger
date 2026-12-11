@@ -113,7 +113,7 @@ test('Settings: opening cash and old credit, seen under Money', async ({ page, r
   await credit.getByRole('button', { name: 'Save' }).click();
 
   await tab(page, 'Money').click();
-  await expect(page.getByRole('row', { name: /Customer C/ })).toContainText('₹1,200');
+  await expect(page.getByRole('button', { name: /^Customer C/ })).toContainText('₹1,200');
   await tab(page, 'Sale').click();
   await expect(strip(page)).toContainText('Cash in hand: ₹2,500');
   expect((await writes(request)).map((w) => w.body.type)).toEqual(['opening', 'credit_old']);
@@ -242,4 +242,48 @@ test('a wrong entry is fixed from the Day tab: tapping it opens it filled in, Sa
   const log = await writes(request);
   expect(log.map((w) => w.method)).toEqual(['PATCH']);
   expect(log[0].body).toMatchObject({ amount: 250, kg: 1.5, birds: 1, mode: 'cash' });
+});
+
+test('credit: a customer opens to their lines; a number added there is saved, and the WhatsApp text carries the amount', async ({ page, request }) => {
+  await request.post(`${API}/__reset`, { data: { entries: [
+    ...morning,
+    { date: TODAY, type: 'sale', product: 'chicken', birds: 1, kg: 2, amount: 300, mode: 'credit', customer: 'Customer A' },
+  ] } });
+  await page.goto('/alex');
+  await tab(page, 'Money').click();
+  await page.getByRole('button', { name: /^Customer A/ }).click();
+  const person = page.locator('.person');
+  await expect(person.locator('.owed')).toContainText('₹300');
+  await expect(person.locator('.entries li')).toHaveCount(1);
+  await person.getByRole('button', { name: 'Add number' }).click();
+  await person.getByRole('textbox').fill('98765 43210');
+  await person.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(person.getByRole('link', { name: 'WhatsApp text' })).toHaveAttribute('href', /^https:\/\/wa\.me\/919876543210\?text=.*%E2%82%B9300/);
+  await expect(person.getByRole('button', { name: 'Send photo' })).toBeVisible();
+  expect((await writes(request)).filter((w) => w.path === '/customers')).toEqual([
+    { method: 'POST', path: '/customers', body: { name: 'Customer A', phone: '+919876543210' } },
+  ]);
+  // Nothing on the page is wider than the phone.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("owner: the Month tab adds up the days, and the accountant's Excel file downloads", async ({ page, request }) => {
+  await request.post(`${API}/__reset`, { data: { entries: [
+    ...morning,
+    { date: TODAY, type: 'sale', product: 'chicken', birds: 1, kg: 2, amount: 320, mode: 'cash' },
+    { date: TODAY, type: 'payout', amount: 100, label: 'tea' },
+  ] } });
+  await page.goto('/');
+  await tab(page, 'Month').click();
+  await expect(page.getByRole('heading', { name: 'January 2026' })).toBeVisible();
+  await expect(page.locator('table.days tbody tr')).toHaveText(['1₹320₹100₹1,220']);
+  await page.getByText("For the accountant (Excel)").click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Excel' }).click()]);
+  expect(download.suggestedFilename()).toBe('accounts_2026-01-01.xlsx');
+  const bytes = await (await download.createReadStream()).toArray();
+  const file = Buffer.concat(bytes);
+  expect(file.subarray(0, 2).toString()).toBe('PK'); // an .xlsx is a zip
+  expect(file.length).toBeGreaterThan(5000);
+  await expect(page.getByText('Saved accounts_2026-01-01.xlsx to Downloads')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

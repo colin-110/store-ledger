@@ -79,3 +79,32 @@ export const saveSettings = async (fields) => {
   refreshSettings();
   return out;
 };
+
+// Credit customers: GET /customers lists them; POST /customers adds one; PATCH and DELETE /customers/{id}.
+const customerListeners = new Set();
+async function refreshCustomers() {
+  try {
+    const list = await call('GET', '/customers');
+    for (const l of customerListeners) l.onCustomers(list);
+  } catch (err) {
+    for (const l of customerListeners) l.onError(err.message);
+  }
+}
+export function subscribeCustomers(onCustomers, onError) {
+  const l = { onCustomers, onError };
+  customerListeners.add(l);
+  refreshCustomers();
+  const timer = setInterval(refreshCustomers, POLL_MS);
+  return () => {
+    customerListeners.delete(l);
+    clearInterval(timer);
+  };
+}
+const thenRefreshCustomers = async (p) => {
+  const out = await p;
+  refreshCustomers();
+  return out;
+};
+export const saveCustomer = (id, fields) =>
+  thenRefreshCustomers(id ? call('PATCH', `/customers/${encodeURIComponent(id)}`, fields) : call('POST', '/customers', fields));
+export const deleteCustomer = (id) => thenRefreshCustomers(call('DELETE', `/customers/${encodeURIComponent(id)}`));

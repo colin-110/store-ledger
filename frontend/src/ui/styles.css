@@ -108,3 +108,21 @@ label.check input { width: auto; }
 ul.products { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 ul.products .row { justify-content: space-between; align-items: center; }
 .product-form { display: grid; gap: 0.75rem; padding: 0.75rem 0; }
+/* Credit: a customer's page, the reminder buttons (links styled as buttons), the number form. */
+a.button { display: inline-block; font: inherit; padding: 0.6rem 0.9rem; border-radius: 0.5rem; border: 1px solid var(--line); background: #fff; color: var(--text); text-decoration: none; text-align: center; }
+a.button.primary { background: var(--green); color: #fff; border: none; padding: 0.85rem 1.2rem; font-weight: 700; }
+.person .back { justify-self: start; padding: 0.3rem 0.5rem; color: var(--green); border: none; }
+.person h2 { font-size: 1.4rem; overflow-wrap: anywhere; }
+.person .phone { margin: 0; }
+.person .phone { font-weight: 600; }
+.reminder { display: grid; gap: 0.3rem; }
+.reminder small { color: var(--muted); }
+.reminder .row > * { flex: 1; }
+.number-form { display: grid; gap: 0.6rem; }
+.entry .entry-title { overflow-wrap: anywhere; }
+/* Owner's Month tab: ‹ month › on top. */
+.month-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem 1rem 0; }
+.month-head h2 { font-size: 1.2rem; text-align: center; }
+.month-head button { font-size: 1.3rem; padding: 0.3rem 0.9rem; }
+.days td:not(:first-child), .days th:not(:first-child) { text-align: right; white-space: nowrap; }
+.excel .figures label { font-weight: 600; }

@@ -51,6 +51,18 @@ const en = {
   hideProduct: 'Not sold now (hide it)', hiddenTag: 'hidden', productNameNeeded: 'Write a name',
   nameTooLong: 'Names must be 40 letters or fewer', tooManyProducts: 'No more products can be added (50 at most)',
   unitLocked: 'How it is sold cannot change: it already has entries.', unitChicken: 'Chicken is always counted in birds and kg.',
+  syncContacts: 'Sync from contacts', addCustomer: 'Add customer', name: 'Name', phone: 'Phone number',
+  pickContact: 'Pick from contacts', addNumber: 'Add number', changeNumber: 'Change number', noNumber: 'no number',
+  phoneBad: 'This is not a phone number', nameTaken: 'This name is already on the list', paidUp: 'Nothing owed',
+  balance: 'owes', sendReminder: 'Send a reminder', removeCustomer: 'Remove from list',
+  contactsSaved: 'Saved {n} number(s)', contactsNone: 'No new numbers',
+  reminder: '{name}, balance to pay: {amount}. {shop}', upiLine: 'UPI: {upi}',
+  balanceToPay: 'Balance to pay', asOf: 'As of {date}', payByUpi: 'Pay by UPI (GPay, PhonePe, Paytm)',
+  sendPhoto: 'Send photo', whatsappText: 'WhatsApp text', upiMissing: 'Add your UPI ID in Settings → Shop settings to show it on the reminder.',
+  photoSaved: 'Photo saved: send it from your gallery', upiLabel: 'Your UPI ID, shown on credit reminders (e.g. 98765xxxxx@okaxis)',
+  tab_month: 'Month', prevMonth: 'Previous month', nextMonth: 'Next month',
+  excelTitle: 'For the accountant (Excel)', excelHelp: 'Daily summary, day book, sales, expenses, other income, debtors, credit lines and stock: one sheet each.',
+  from: 'From', to: 'To', downloadExcel: 'Download Excel', excelDone: 'Saved {file} to Downloads', rangeBad: '"From" must be on or before "To"',
 };
 
 const ml = {
@@ -100,6 +112,18 @@ const ml = {
   hideProduct: 'ഇപ്പോൾ വിൽക്കുന്നില്ല (മറയ്ക്കുക)', hiddenTag: 'മറച്ചത്', productNameNeeded: 'ഒരു പേര് എഴുതുക',
   nameTooLong: 'പേര് 40 അക്ഷരത്തിൽ കൂടരുത്', tooManyProducts: 'ഇനി സാധനം ചേർക്കാൻ പറ്റില്ല (പരമാവധി 50)',
   unitLocked: 'എൻട്രികൾ ഉള്ളതുകൊണ്ട് വിൽക്കുന്ന രീതി മാറ്റാൻ പറ്റില്ല.', unitChicken: 'കോഴി എപ്പോഴും എണ്ണവും കിലോയും ആണ്.',
+  syncContacts: 'കോൺടാക്റ്റിൽ നിന്ന് എടുക്കുക', addCustomer: 'ആളെ ചേർക്കുക', name: 'പേര്', phone: 'ഫോൺ നമ്പർ',
+  pickContact: 'കോൺടാക്റ്റിൽ നിന്ന്', addNumber: 'നമ്പർ ചേർക്കുക', changeNumber: 'നമ്പർ മാറ്റുക', noNumber: 'നമ്പർ ഇല്ല',
+  phoneBad: 'ഇത് ഫോൺ നമ്പർ അല്ല', nameTaken: 'ഈ പേര് ലിസ്റ്റിൽ ഉണ്ട്', paidUp: 'കടമില്ലാത്തവർ',
+  balance: 'ബാക്കി', sendReminder: 'ഓർമ്മിപ്പിക്കുക', removeCustomer: 'ലിസ്റ്റിൽ നിന്ന് മാറ്റുക',
+  contactsSaved: '{n} നമ്പർ സേവ് ചെയ്തു', contactsNone: 'പുതിയ നമ്പർ ഒന്നുമില്ല',
+  reminder: '{name}, തരാനുള്ള ബാക്കി: {amount}. {shop}', upiLine: 'UPI: {upi}',
+  balanceToPay: 'തരാനുള്ള ബാക്കി', asOf: '{date} വരെ', payByUpi: 'UPI വഴി അയക്കാം (GPay, PhonePe, Paytm)',
+  sendPhoto: 'ഫോട്ടോ അയക്കുക', whatsappText: 'വാട്സ്ആപ്പ് മെസേജ്', upiMissing: 'ഓർമ്മിപ്പിക്കലിൽ UPI ID കാണിക്കാൻ ക്രമീകരണം → കടയുടെ ക്രമീകരണം ൽ ചേർക്കുക.',
+  photoSaved: 'ഫോട്ടോ സേവ് ചെയ്തു: ഗാലറിയിൽ നിന്ന് അയക്കുക', upiLabel: 'നിങ്ങളുടെ UPI ID, കടം ഓർമ്മിപ്പിക്കുമ്പോൾ കാണിക്കും (ഉദാ. 98765xxxxx@okaxis)',
+  tab_month: 'മാസം', prevMonth: 'മുൻ മാസം', nextMonth: 'അടുത്ത മാസം',
+  excelTitle: 'അക്കൗണ്ടന്റിന് (Excel)', excelHelp: 'ദിവസ സംഗ്രഹം, ദിവസ പുസ്തകം, വിൽപ്പന, ചെലവ്, മറ്റു വരവ്, കടക്കാർ, കടം വരികൾ, സ്റ്റോക്ക്: ഓരോന്നും ഓരോ ഷീറ്റിൽ.',
+  from: 'മുതൽ', to: 'വരെ', downloadExcel: 'Excel ഡൗൺലോഡ് ചെയ്യുക', excelDone: '{file} Downloads ൽ സേവ് ചെയ്തു', rangeBad: '"മുതൽ" തീയതി "വരെ" തീയതിക്ക് മുമ്പോ അതേ ദിവസമോ ആകണം',
 };
 
 export const LANGS = { en, ml };

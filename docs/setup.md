@@ -10,12 +10,12 @@ The details behind the [README](../README.md).
 
 ## Who sees what
 
-There is no sign-in. The address decides the screens:
+There is no sign-in. The route (the path after the domain) decides the screens:
 
 - `/alex`: Alex's screens, to add, edit and delete entries.
-- `/` (the main address): the owner's screens, read-only.
+- `/` (the root route): the owner's screens, read-only.
 
-Anyone who has the site's address can open either one, so it is shared only with Alex and the owner, and the address of the shop's copy is not written in this repo.
+Anyone who has the site's URL can open either route, so it is shared only with Alex and the owner, and the URL of the shop's copy is not written in this repo.
 
 ## Deploy on Vercel
 
@@ -55,7 +55,7 @@ One row per line written in the notebook:
 
 ## Settings
 
-Alex changes the products, the shop name, whether the owner sees ₹/kg, and the "Save anyway?" limits in Settings (⚙); they are saved in the database (`settings/shop`). The four built-in products are in `frontend/src/core/products.js`; the other defaults are at the top of `frontend/src/core/ledger.js`.
+Alex changes the products, the shop name, his UPI ID (shown on credit reminders), whether the owner sees ₹/kg, and the "Save anyway?" limits in Settings (⚙); they are saved in the database (`settings/shop`). The four built-in products are in `frontend/src/core/products.js`; the other defaults are at the top of `frontend/src/core/ledger.js`.
 
 ## How the code is laid out
 

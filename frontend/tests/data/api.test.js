@@ -5,6 +5,7 @@ import { test, expect, vi, beforeEach, afterEach } from 'vitest';
 let calls;
 let entries;
 let settings;
+let customers;
 
 // A tiny in-memory server answering the same endpoints as docs/backend.md.
 function fakeServer(url, { method = 'GET', body } = {}) {
@@ -13,6 +14,19 @@ function fakeServer(url, { method = 'GET', body } = {}) {
   const reply = (status, data) => Promise.resolve({ ok: status < 400, status, json: async () => data, text: async () => JSON.stringify(data ?? '') });
   if (method === 'GET' && path === '/entries') return reply(200, entries);
   if (method === 'GET' && path === '/settings') return reply(200, settings);
+  if (method === 'GET' && path === '/customers') return reply(200, customers);
+  if (method === 'POST' && path === '/customers') {
+    const c = { id: `c${customers.length + 1}`, ...JSON.parse(body) };
+    customers.push(c);
+    return reply(201, c);
+  }
+  if (path.startsWith('/customers/')) {
+    const c = customers.find((x) => x.id === decodeURIComponent(path.split('/')[2]));
+    if (!c) return reply(404, { detail: 'not found' });
+    if (method === 'PATCH') return reply(200, Object.assign(c, JSON.parse(body)));
+    customers = customers.filter((x) => x !== c);
+    return reply(204, null);
+  }
   if (method === 'PUT' && path === '/settings') { settings = { ...settings, ...JSON.parse(body) }; return reply(200, settings); }
   if (method === 'POST' && path === '/entries') {
     const e = { id: `e${entries.length + 1}`, createdAt: '2026-01-01T10:00:00Z', ...JSON.parse(body) };
@@ -36,6 +50,7 @@ let api;
 beforeEach(async () => {
   calls = [];
   settings = {};
+  customers = [];
   entries = [{ id: 'a', date: '2026-01-01', type: 'opening', amount: 100, createdAt: '2026-01-01T06:00:00Z' }];
   vi.stubEnv('VITE_API_URL', 'https://shop.test/api/');
   vi.stubGlobal('fetch', vi.fn(fakeServer));
@@ -116,4 +131,36 @@ test('settings: read now and on every poll, saved with PUT, then read again', as
   const n = seen.length;
   await vi.advanceTimersByTimeAsync(api.POLL_MS * 2);
   expect(seen).toHaveLength(n);
+});
+
+test('customers: listed now and on every poll; added with POST, changed with PATCH, removed with DELETE', async () => {
+  const seen = [];
+  const stop = api.subscribeCustomers((list) => seen.push(list), () => {});
+  await vi.advanceTimersByTimeAsync(0);
+  expect(seen).toEqual([[]]);
+  await api.saveCustomer(null, { name: 'Customer A', phone: '+919876543210' });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(seen.at(-1)).toEqual([{ id: 'c1', name: 'Customer A', phone: '+919876543210' }]);
+  await api.saveCustomer('c1', { phone: '+919876500000' });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(seen.at(-1)[0].phone).toBe('+919876500000');
+  await api.deleteCustomer('c1');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(seen.at(-1)).toEqual([]);
+  expect(calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.path}`)).toEqual(
+    ['POST /customers', 'PATCH /customers/c1', 'DELETE /customers/c1'],
+  );
+  stop();
+  const n = seen.length;
+  await vi.advanceTimersByTimeAsync(api.POLL_MS * 2);
+  expect(seen).toHaveLength(n);
+});
+
+test('customers: a server error is passed to onError', async () => {
+  const errors = [];
+  fetch.mockImplementation(() => Promise.resolve({ ok: false, status: 500, text: async () => 'down' }));
+  const stop = api.subscribeCustomers(() => {}, (msg) => errors.push(msg));
+  await vi.advanceTimersByTimeAsync(0);
+  stop();
+  expect(errors).toEqual(['GET /customers: 500 down']);
 });

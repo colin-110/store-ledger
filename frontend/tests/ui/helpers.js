@@ -6,12 +6,15 @@ import userEvent from '@testing-library/user-event';
 export const TODAY = '2026-01-01';
 
 // Same calls as src/data/firestore.js and src/data/api.js, kept in memory.
-export function fakeStore(initial, savedSettings = {}) {
+export function fakeStore(initial, savedSettings = {}, savedCustomers = []) {
   let entries = initial.map((e, i) => ({ id: `e${i + 1}`, createdAt: `${TODAY}T0${i}:00:00Z`, date: TODAY, ...e }));
   const listeners = new Set();
   const emit = () => listeners.forEach((l) => l([...entries]));
   let saved = { ...savedSettings };
   const settingsListeners = new Set();
+  let people = savedCustomers.map((c, i) => ({ id: `c${i + 1}`, ...c }));
+  const customerListeners = new Set();
+  const emitCustomers = () => customerListeners.forEach((l) => l([...people]));
   return {
     configured: true,
     all: () => entries,
@@ -31,6 +34,17 @@ export function fakeStore(initial, savedSettings = {}) {
       return () => settingsListeners.delete(onSettings);
     },
     saveSettings: vi.fn(async (fields) => { saved = { ...saved, ...fields }; settingsListeners.forEach((l) => l({ ...saved })); }),
+    customers: () => people,
+    subscribeCustomers: (onCustomers) => {
+      customerListeners.add(onCustomers);
+      onCustomers([...people]);
+      return () => customerListeners.delete(onCustomers);
+    },
+    saveCustomer: vi.fn(async (id, f) => {
+      people = id ? people.map((c) => (c.id === id ? { ...c, ...f } : c)) : [...people, { id: `c${people.length + 1}`, ...f }];
+      emitCustomers();
+    }),
+    deleteCustomer: vi.fn(async (id) => { people = people.filter((c) => c.id !== id); emitCustomers(); }),
   };
 }
 

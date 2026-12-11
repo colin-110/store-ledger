@@ -31,7 +31,7 @@ test('owner: read-only, never asked for rates, no entry tabs and no delete', asy
   const u = user();
   render(<App store={fakeStore([{ type: 'opening', amount: 1000 }, { type: 'payout', amount: 100, label: 'tea' }])} worker={false} />);
   const tabs = within(screen.getByRole('navigation')).getAllByRole('button').map((b) => b.textContent);
-  expect(tabs).toEqual(['Day', 'Credit']);
+  expect(tabs).toEqual(['Day', 'Month', 'Credit']);
   expect(screen.queryByText("Today's rates")).toBeNull();
   expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Send to owner on WhatsApp' })).toBeNull();

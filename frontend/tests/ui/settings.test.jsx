@@ -135,7 +135,7 @@ test('shop settings: shown as saved, checked, and saved as numbers and fractions
   await u.type(low, '50');
   await u.click(shop.getByRole('button', { name: 'Save' }));
   expect(store.saveSettings).toHaveBeenCalledWith({
-    shopName: 'Test Stall', showRateToOwner: false, maxBirdsPerSale: 5, maxKgPerSale: 10, rateWarnLow: 0.5, rateWarnHigh: 1.4,
+    shopName: 'Test Stall', showRateToOwner: false, maxBirdsPerSale: 5, maxKgPerSale: 10, rateWarnLow: 0.5, rateWarnHigh: 1.4, upiId: '',
   });
 });
 

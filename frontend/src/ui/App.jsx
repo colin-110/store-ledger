@@ -13,6 +13,8 @@ import DayView from './DayView.jsx';
 import History from './History.jsx';
 import Credit from './Credit.jsx';
 import Settings from './Settings.jsx';
+import ExcelDownload from './ExcelDownload.jsx';
+import MonthView from './MonthView.jsx';
 
 // The address decides the screens: /alex = Alex's entry screens, anything else = the owner's read-only view.
 const isWorkerPath = (path) => /^\/alex\/?$/.test(path);
@@ -29,7 +31,7 @@ export default function App({ store = defaultStore, worker = isWorkerPath(window
   const t = makeT(lang);
   // Four tabs that fit the phone, each holding what belongs with it: who owes is under Money,
   // earlier days are under Day. Settings (rarely needed) is the ⚙ in the header.
-  const tabs = worker ? ['sale', 'stock', 'money', 'today'] : ['today', 'credit'];
+  const tabs = worker ? ['sale', 'stock', 'money', 'today'] : ['today', 'month', 'credit'];
   const [tab, setTab] = useState(tabs[0]);
   return (
     <StoreContext.Provider value={store}>
@@ -53,18 +55,21 @@ function Main({ t, lang, worker, ...nav }) {
   const store = useStore();
   const [entries, setEntries] = useState(null);
   const [saved, setSaved] = useState(null);
+  const [customers, setCustomers] = useState([]);
   const [error, setError] = useState(null);
   useEffect(() => store.subscribe((list) => setEntries(list.map(withOrder)), setError), [store]);
   // Settings that cannot be read (for example rules not yet published) fall back to the defaults:
   // the shop keeps working, and saving them shows the error on the Settings screen.
   useEffect(() => store.subscribeSettings(setSaved, () => setSaved((s) => s ?? {})), [store]);
+  // Customers' phone numbers: if they cannot be read, the Credit list simply shows no numbers.
+  useEffect(() => store.subscribeCustomers(setCustomers, () => {}), [store]);
   const settings = useMemo(() => mergeSettings(saved), [saved]);
   if (error) return <p className="notice error">{error}</p>;
   if (!entries || !saved) return <p className="notice">{t('loading')}</p>;
-  return <Shop lang={lang} worker={worker} entries={entries} settings={settings} {...nav} />;
+  return <Shop lang={lang} worker={worker} entries={entries} settings={settings} customers={customers} {...nav} />;
 }
 
-function Shop({ lang, worker, entries, settings, tabs, tab, setTab }) {
+function Shop({ lang, worker, entries, settings, customers, tabs, tab, setTab }) {
   // Labels that know the products, including the ones Alex added and his renames.
   const t = useMemo(() => makeT(lang, settings.products), [lang, settings.products]);
   const store = useStore();
@@ -72,7 +77,7 @@ function Shop({ lang, worker, entries, settings, tabs, tab, setTab }) {
   const ledger = useMemo(() => computeLedger(entries, settings), [entries, settings]);
   const rateOn = useMemo(() => rateLookup(entries, settings), [entries, settings]);
   const save = (entry) => store.addEntry(forSaving(entry, 'app'));
-  const formProps = { t, date, entries, ledger, rateOn, save, settings };
+  const formProps = { t, date, entries, ledger, rateOn, save, settings, customers };
   // Prices change daily: on Alex's screens, the first thing each morning is today's rates.
   // Nothing else is shown until they are saved. The owner's screens never ask.
   const today = todayIso();
@@ -96,8 +101,13 @@ function Shop({ lang, worker, entries, settings, tabs, tab, setTab }) {
       {tab === 'sale' && <RateBox t={t} date={date} entries={entries} rateOn={rateOn} save={save} settings={settings} first={false} folded />}
       {tab === 'stock' && <EntryForm {...formProps} kinds={['delivery', 'death', 'count']} />}
       {tab === 'money' && <EntryForm {...formProps} kinds={['payout', 'other_income', 'credit_paid']} />}
-      {(tab === 'money' || tab === 'credit') && <Credit t={t} ledger={ledger} />}
+      {(tab === 'money' || tab === 'credit') && <Credit t={t} ledger={ledger} entries={entries} customers={customers} worker={worker} settings={settings} />}
       {tab === 'today' && <DayView {...formProps} lang={lang} worker={worker} />}
+      {tab === 'today' && <ExcelDownload t={t} date={date} ledger={ledger} entries={entries} settings={settings} />}
+      {tab === 'month' && (
+        <MonthView t={t} date={date} ledger={ledger} entries={entries} settings={settings}
+          openDay={(d) => { setDate(d); setTab('today'); window.scrollTo?.(0, 0); }} />
+      )}
       {tab === 'today' && ledger.days.length > 0 && (
         <details className="card">
           <summary><strong>{t('tab_history')}</strong></summary>

@@ -34,20 +34,34 @@ service cloud.firestore {
     // The shop settings Alex changes on the Settings screen (one document: settings/shop).
     // Same checks as EDITABLE_SETTINGS in frontend/src/core/ledger.js.
     function validSettings(d) {
-      return d.keys().hasOnly(['shopName', 'showRateToOwner', 'maxBirdsPerSale', 'maxKgPerSale', 'rateWarnLow', 'rateWarnHigh', 'products'])
+      return d.keys().hasOnly(['shopName', 'showRateToOwner', 'maxBirdsPerSale', 'maxKgPerSale', 'rateWarnLow', 'rateWarnHigh', 'upiId', 'products'])
         && (d.get('shopName', null) == null || (d.shopName is string && d.shopName.size() > 0 && d.shopName.size() <= 100))
         && (d.get('showRateToOwner', null) == null || d.showRateToOwner is bool)
         && (d.get('maxBirdsPerSale', null) == null || (d.maxBirdsPerSale is int && d.maxBirdsPerSale >= 1 && d.maxBirdsPerSale <= 1000))
         && (d.get('maxKgPerSale', null) == null || (d.maxKgPerSale is number && d.maxKgPerSale > 0 && d.maxKgPerSale <= 1000))
         && (d.get('rateWarnLow', null) == null || (d.rateWarnLow is number && d.rateWarnLow > 0 && d.rateWarnLow < 1))
         && (d.get('rateWarnHigh', null) == null || (d.rateWarnHigh is number && d.rateWarnHigh > 1 && d.rateWarnHigh <= 10))
+        && (d.get('upiId', null) == null || (d.upiId is string && (d.upiId == '' || d.upiId.matches('^[a-zA-Z0-9._-]{2,60}@[a-zA-Z0-9]{2,40}$'))))
         // Each product is checked by the app (mergeProducts ignores a bad one); the rules cap the list.
         && (d.get('products', null) == null || (d.products is map && d.products.size() <= 50));
+    }
+
+    // Credit customers: a name (the same name as in the credit entries) and a phone number.
+    // The number is saved as cleanPhone in frontend/src/core/credit.js makes it: "+919876543210".
+    function validCustomer(d) {
+      return d.keys().hasOnly(['name', 'phone', 'createdAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 200
+        && (d.get('phone', null) == null || (d.phone is string && d.phone.matches('^[+]?[0-9]{6,15}$')));
     }
 
     match /entries/{id} {
       allow read, delete: if true;
       allow create, update: if validEntry(request.resource.data);
+    }
+
+    match /customers/{id} {
+      allow read, delete: if true;
+      allow create, update: if validCustomer(request.resource.data);
     }
 
     match /settings/{id} {

@@ -1,11 +1,12 @@
 // A small stand-in for a real backend, answering the endpoints in docs/backend.md from memory.
 // The browser tests build the site with VITE_DATA_BACKEND=api pointing here.
-// Test-only extras: POST /__reset { entries, settings } replaces everything; GET /__log lists the writes.
+// Test-only extras: POST /__reset { entries, settings, customers } replaces everything; GET /__log lists the writes.
 import { createServer } from 'node:http';
 
 const PORT = Number(process.env.PORT ?? 4010);
 let entries = [];
 let settings = {};
+let customers = [];
 let log = [];
 let next = 1;
 
@@ -33,6 +34,7 @@ createServer(async (req, res) => {
   if (m === 'POST' && path === '/__reset') {
     entries = (data?.entries ?? []).map(stamp);
     settings = data?.settings ?? {};
+    customers = (data?.customers ?? []).map((c) => ({ id: `c${next++}`, ...c }));
     log = [];
     return reply(res, 200, { ok: true });
   }
@@ -51,6 +53,22 @@ createServer(async (req, res) => {
   if (m === 'PUT' && path === '/settings') {
     settings = { ...settings, ...data };
     return reply(res, 200, settings);
+  }
+  if (m === 'GET' && path === '/customers') return reply(res, 200, customers);
+  if (m === 'POST' && path === '/customers') {
+    const c = { id: `c${next++}`, ...data };
+    customers.push(c);
+    return reply(res, 201, c);
+  }
+  const cid = decodeURIComponent(path.match(/^\/customers\/(.+)$/)?.[1] ?? '');
+  if (cid) {
+    const c = customers.find((x) => x.id === cid);
+    if (!c) return reply(res, 404, { detail: 'not found' });
+    if (m === 'PATCH') return reply(res, 200, Object.assign(c, data));
+    if (m === 'DELETE') {
+      customers = customers.filter((x) => x !== c);
+      return reply(res, 204);
+    }
   }
   const id = decodeURIComponent(path.match(/^\/entries\/(.+)$/)?.[1] ?? '');
   const i = entries.findIndex((e) => e.id === id);
