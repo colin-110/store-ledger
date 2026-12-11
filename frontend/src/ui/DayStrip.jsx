@@ -10,22 +10,18 @@ export default function DayStrip({ t, date, ledger, rateOn }) {
   const cash = (day ?? before).close.cash;
   return (
     <div className="strip">
-      <table>
-        <tbody>
-          {productIds(t.products).filter((p) => products[p]).map((p) => {
-            const r = products[p];
-            const rate = rateOn(date, p);
-            if (!r.stockKnown && !rate && !(day && r.sold.count)) return null;
-            return (
-              <tr key={p}>
-                <th>{t(`product_${p}`)}</th>
-                <td>{rate ? `₹${rate} ${t(`per_${p}`)}` : '—'}</td>
-                <td>{r.stockKnown ? `${t('left')} ${quantity(p, r.close, t)}` : ''}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      {productIds(t.products).filter((p) => products[p]).map((p) => {
+        const r = products[p];
+        const rate = rateOn(date, p);
+        if (!r.stockKnown && !rate && !(day && r.sold.count)) return null;
+        // Two parts that never break inside; on a narrow phone the stock part moves under the rate.
+        return (
+          <div key={p} className="strip-row">
+            <span><strong>{t(`product_${p}`)}</strong> <span>{rate ? `₹${rate}/${t(`per_${p}`).replace(/^₹\//, '')}` : '—'}</span></span>
+            {r.stockKnown && <span>{t('left')} {quantity(p, r.close, t)}</span>}
+          </div>
+        );
+      })}
       <strong>{t('cashInHand')}: {rupees(cash)}</strong>
     </div>
   );

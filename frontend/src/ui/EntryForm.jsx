@@ -35,7 +35,7 @@ function fromEntry(raw) {
   };
 }
 
-export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, save, settings, title, help, editing, onSave, onCancel }) {
+export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, save, settings, title, help, editing, onSave, onCancel, children }) {
   const [kind, setKind] = useState(editing ? editing.type : kinds[0]);
   const [f, setF] = useState(() => (editing ? fromEntry(editing) : blank));
   const [amountTouched, setAmountTouched] = useState(Boolean(editing)); // keep the amount Alex had saved
@@ -188,7 +188,7 @@ export default function EntryForm({ t, kinds, date, entries, ledger, rateOn, sav
       {confirm && <div className="warn">{t('checkThis')}<ul>{confirm.messages.map((x) => <li key={x}>{x}</li>)}</ul></div>}
       {flash && <p className="ok">{flash}</p>}
       <button className="primary">{confirm ? t('saveAnyway') : t('save')}</button>
-      {editing && <button type="button" onClick={onCancel}>{t('cancel')}</button>}
+      {editing && <div className="row"><button type="button" onClick={onCancel}>{t('cancel')}</button>{children}</div>}
     </form>
   );
 }

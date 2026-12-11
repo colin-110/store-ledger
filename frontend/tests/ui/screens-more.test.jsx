@@ -203,7 +203,7 @@ test('changing a rate later in the day updates today\'s rate; a new product\'s r
   await u.type(chicken, '170');
   await u.click(setChicken);
   expect(store.updateEntry).toHaveBeenCalledWith('e3', { amount: 170 });
-  expect(strip().getByText('₹170 ₹/kg')).toBeTruthy();
+  expect(strip().getByText('₹170/kg')).toBeTruthy();
 
   await u.type(meat, '460');
   await u.click(setMeat);

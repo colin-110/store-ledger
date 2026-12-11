@@ -42,7 +42,7 @@ test('owner: read-only, never asked for rates, no entry tabs and no delete', asy
 test('top strip shows the rate, the stock left and the cash in hand', () => {
   render(<App store={fakeStore(morning)} worker />);
   const strip = document.querySelector('.strip');
-  expect(within(strip).getByText('₹160 ₹/kg')).toBeTruthy();
+  expect(within(strip).getByText('₹160/kg')).toBeTruthy();
   expect(within(strip).getByText('Left 10 Birds, 20 kg')).toBeTruthy();
   expect(within(strip).getByText('Cash in hand: ₹1,000')).toBeTruthy();
 });
@@ -139,8 +139,9 @@ test('Day screen: cash in hand, stock changes, and delete needs two taps', async
   expect(screen.getByText('Stock changed')).toBeTruthy();
   expect(screen.getByText(/10 Birds, 20 kg → 9 Birds, 20 kg \(−1 Birds\)/)).toBeTruthy();
 
-  const [first] = screen.getAllByRole('button', { name: 'Delete' });
-  await u.click(first);
+  // Tapping an entry opens it; Delete needs a second tap
+  await u.click(screen.getByRole('button', { name: /^Opening\s*₹1,000/ }));
+  await u.click(screen.getByRole('button', { name: 'Delete' }));
   expect(store.deleteEntry).not.toHaveBeenCalled();
   await u.click(screen.getByRole('button', { name: 'Tap again to delete' }));
   expect(store.deleteEntry).toHaveBeenCalledWith('e1');

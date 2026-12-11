@@ -93,7 +93,7 @@ test('owner: read-only screens show what Alex entered', async ({ page, request }
   await expect(tab(page, 'Sale')).toHaveCount(0);
   await expect(settingsButton(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+  await expect(page.locator('button.entry')).toHaveCount(0); // the owner cannot open entries
   await page.getByText('History', { exact: true }).click();
   await expect(page.getByRole('row').nth(1)).toContainText('₹640');
 });
@@ -138,7 +138,8 @@ test('Settings: the shop name is saved to the backend and used in the WhatsApp m
 test('delete needs two taps', async ({ page, request }) => {
   await page.goto('/alex');
   await tab(page, 'Day').click();
-  await page.getByRole('button', { name: 'Delete' }).first().click();
+  await page.locator('button.entry').first().click(); // tapping an entry opens it
+  await page.getByRole('button', { name: 'Delete' }).click();
   expect(await writes(request)).toEqual([]);
   await page.getByRole('button', { name: 'Tap again to delete' }).click();
   await expect.poll(async () => (await writes(request)).map((w) => w.method)).toEqual(['DELETE']);
@@ -220,18 +221,17 @@ test('Settings: add eggs, give them a rate, sell some, and see the stock go down
   await expect(page.getByLabel(/Amount paid/)).toHaveValue('84');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(strip(page)).toContainText('Eggs');
-  await expect(strip(page)).toContainText('₹7 ₹/egg');
+  await expect(strip(page)).toContainText('₹7/egg');
   await expect(strip(page)).toContainText('Left 78 egg');
   const log = await writes(request);
   expect(log.filter((w) => w.path === '/entries').map((w) => w.body.type)).toEqual(['count', 'rate', 'sale']);
 });
 
-test('a wrong entry is fixed from the Day tab: Edit opens it filled in, Save changes it', async ({ page, request }) => {
+test('a wrong entry is fixed from the Day tab: tapping it opens it filled in, Save changes it', async ({ page, request }) => {
   await request.post(`${API}/__reset`, { data: { entries: [...morning, { date: TODAY, type: 'sale', product: 'chicken', birds: 1, kg: 1.5, amount: 240, mode: 'cash' }] } });
   await page.goto('/alex');
   await tab(page, 'Day').click();
-  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(1); // only the sale: rates and opening are changed in Settings
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.locator('button.entry', { hasText: 'Sale' }).click();
   const form = page.locator('.entries form');
   await expect(form.getByLabel(/Amount paid/)).toHaveValue('240');
   await form.getByLabel(/Amount paid/).fill('250');

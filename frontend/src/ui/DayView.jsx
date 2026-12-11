@@ -1,4 +1,5 @@
-// One day: totals per product, money, checks, the WhatsApp button, and the day's entries (Alex can fix or delete them).
+// One day, in three boxes: the cash in hand, the stock per product and the money; then the checks,
+// the WhatsApp button and the day's entries. Alex taps an entry to fix or delete it.
 import { Fragment, useState } from 'react';
 import { normalizeEntry } from '../core/ledger.js';
 import { changeText, quantity, rupees } from '../core/format.js';
@@ -8,8 +9,8 @@ import EntryForm, { editable } from './EntryForm.jsx';
 
 export default function DayView({ t, lang, worker, date, entries, ledger, settings, rateOn, save }) {
   const store = useStore();
-  const [armed, setArmed] = useState(null);
-  const [editing, setEditing] = useState(null); // the id of the entry being fixed
+  const [open, setOpen] = useState(null); // the id of the entry tapped open
+  const [armed, setArmed] = useState(false); // Delete was tapped once
   const [problem, setProblem] = useState('');
   const day = ledger.days.find((d) => d.date === date);
   const todays = entries.filter((e) => normalizeEntry(e).date === date);
@@ -17,22 +18,43 @@ export default function DayView({ t, lang, worker, date, entries, ledger, settin
   if (!day) return <p className="notice">{t('noEntries')}</p>;
 
   const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(daySummary(day, t, { showRate: settings.showRateToOwner, lang, shopName: settings.shopName }))}`, '_blank');
-  const remove = (id) => {
-    if (armed !== id) return setArmed(id);
-    store.deleteEntry(id);
-    setArmed(null);
-  };
+  const toggle = (id) => { setOpen(open === id ? null : id); setArmed(false); setProblem(''); };
   // Not awaited: with no signal the change is kept on the phone and sent later.
   const change = (id, fields) => {
-    setProblem('');
     store.updateEntry(id, fields).catch((err) => setProblem(err.message));
-    setEditing(null);
+    setOpen(null);
   };
+  const remove = (id) => {
+    if (!armed) return setArmed(true);
+    store.deleteEntry(id).catch((err) => setProblem(err.message));
+    setOpen(null);
+    setArmed(false);
+  };
+
+  const m = day.money;
+  // Money rows that are ₹0 are left out, except the cash taken.
+  const money = [
+    [t('mode_cash'), m.salesCash, true], [t('gpay'), m.salesGpay + m.gpayTotal], [t('creditGiven'), m.salesCredit],
+    [t('otherIncome'), m.otherIncome], [t('creditPaid'), m.creditPaid], [t('oldCreditAdded'), m.creditOld],
+    [t('paidOut'), m.payoutsTotal], [t('creditOutstanding'), day.creditOutstanding],
+  ].filter(([, n, always]) => always || n);
 
   return (
     <>
-      <div className="card">
+      <div className="card summary">
         <h2>{rupees(day.close.cash)} <small>{t('cashInHand')}</small></h2>
+        <p>{t('summarySales')} {rupees(m.sales)} · {t('paidOut')} {rupees(m.payoutsTotal)}</p>
+      </div>
+
+      {(day.flags.length > 0 || day.mismatches.length > 0) && (
+        <div className="card warn">{t('checks')}<ul>
+          {day.flags.map((f) => <li key={f}>{f}</li>)}
+          {day.mismatches.map((x, i) => <li key={i}>{x.what} {x.field}: {x.written} → {x.computed}</li>)}
+        </ul></div>
+      )}
+
+      <div className="card">
+        <strong>{t('tab_stock')}</strong>
         {Object.entries(day.products).map(([p, r]) => {
           if (!r.active) return null;
           const q = (o) => quantity(p, o, t);
@@ -54,46 +76,44 @@ export default function DayView({ t, lang, worker, date, entries, ledger, settin
             </div>
           );
         })}
-        <dl>
-          <dt>{t('mode_cash')}</dt><dd>{rupees(day.money.salesCash)}</dd>
-          <dt>{t('gpay')}</dt><dd>{rupees(day.money.salesGpay + day.money.gpayTotal)}</dd>
-          <dt>{t('creditGiven')}</dt><dd>{rupees(day.money.salesCredit)}</dd>
-          <dt>{t('otherIncome')}</dt><dd>{rupees(day.money.otherIncome)}</dd>
-          <dt>{t('creditPaid')}</dt><dd>{rupees(day.money.creditPaid)}</dd>
-          {day.money.creditOld > 0 && <><dt>{t('oldCreditAdded')}</dt><dd>{rupees(day.money.creditOld)}</dd></>}
-          <dt>{t('paidOut')}</dt><dd>{rupees(day.money.payoutsTotal)}</dd>
-          <dt>{t('creditOutstanding')}</dt><dd>{rupees(day.creditOutstanding)}</dd>
-        </dl>
-        {(day.flags.length > 0 || day.mismatches.length > 0) && (
-          <div className="warn">{t('checks')}<ul>
-            {day.flags.map((f) => <li key={f}>{f}</li>)}
-            {day.mismatches.map((m, i) => <li key={i}>{m.what} {m.field}: {m.written} → {m.computed}</li>)}
-          </ul></div>
-        )}
-        {worker && <button className="primary" onClick={whatsapp}>{t('sendWhatsApp')}</button>}
       </div>
+
       <div className="card">
-        <h3>{t('entries')}</h3>
+        <strong>{t('tab_money')}</strong>
+        <dl>{money.map(([label, n]) => <Fragment key={label}><dt>{label}</dt><dd>{rupees(n)}</dd></Fragment>)}</dl>
+      </div>
+
+      {worker && <button className="primary wide" onClick={whatsapp}>{t('sendWhatsApp')}</button>}
+
+      <div className="card">
+        <strong>{t('entries')}</strong>
         <ul className="entries">
           {todays.map((raw) => {
             const e = normalizeEntry(raw);
-            const parts = [
-              t(`type_${e.type}`), e.product && t(`product_${e.product}`), e.birds && `${e.birds}`, e.packets && `${e.packets} ${t(`count_${e.product}`)}`,
-              e.kg !== null && `${e.kg} kg`, e.amount !== null && rupees(e.amount), e.mode && t(`mode_${e.mode}`), e.customer, e.label, e.note,
-            ].filter(Boolean);
+            const title = [t(`type_${e.type}`), e.product && t(`product_${e.product}`), e.label].filter(Boolean).join(' · ');
+            const details = [
+              e.birds !== null && `${e.birds} ${t('birds')}`, e.packets !== null && `${e.packets} ${t(`count_${e.product}`)}`,
+              e.kg !== null && `${e.kg} kg`, e.mode && t(`mode_${e.mode}`), e.customer, e.note,
+            ].filter(Boolean).join(' · ');
+            const text = (
+              <>
+                <span className="entry-title">{title}</span>
+                {e.amount !== null && <span className="entry-amount">{rupees(e.amount)}</span>}
+                {details && <small className="entry-details">{details}</small>}
+              </>
+            );
+            if (!worker) return <li key={raw.id}><div className="entry">{text}</div></li>;
+            const isOpen = open === raw.id;
+            const del = <button type="button" className="danger" onClick={() => remove(raw.id)}>{armed ? t('confirmDelete') : t('delete')}</button>;
             return (
-              <li key={raw.id}>
-                <div className="entry">
-                  <span>{parts.join(' · ')}</span>
-                  {worker && editable(e.type) && editing !== raw.id && (
-                    <button className="ghost" onClick={() => { setEditing(raw.id); setArmed(null); }}>{t('edit')}</button>
-                  )}
-                  {worker && <button className="ghost" onClick={() => remove(raw.id)}>{armed === raw.id ? t('confirmDelete') : t('delete')}</button>}
-                </div>
-                {editing === raw.id && (
+              <li key={raw.id} className={isOpen ? 'open' : ''}>
+                <button type="button" className="entry" aria-expanded={isOpen} onClick={() => toggle(raw.id)}>{text}</button>
+                {isOpen && (editable(e.type) ? (
                   <EntryForm t={t} kinds={[e.type]} date={date} entries={entries} ledger={ledger} rateOn={rateOn} save={save} settings={settings}
-                    title={`${t('edit')}: ${t(`type_${e.type}`)}`} editing={raw} onSave={(fields) => change(raw.id, fields)} onCancel={() => setEditing(null)} />
-                )}
+                    editing={raw} onSave={(fields) => change(raw.id, fields)} onCancel={() => toggle(raw.id)}>{del}</EntryForm>
+                ) : (
+                  <div className="row">{del}<button type="button" onClick={() => toggle(raw.id)}>{t('cancel')}</button></div>
+                ))}
               </li>
             );
           })}

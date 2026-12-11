@@ -54,7 +54,7 @@ test('an added product by weight is sold in kg and grams, and has its own rate b
   await u.click(pick('Kg', 1));
   await u.type(within(screen.getByText('Grams', { selector: 'label' })).getByRole('textbox'), '250');
   expect(screen.getByLabelText(/Amount paid/).value).toBe('620'); // 1.25 kg × ₹500 = ₹625, rounded down
-  expect(strip().getByText('₹500 ₹/kg')).toBeTruthy();
+  expect(strip().getByText('₹500/kg')).toBeTruthy();
   expect(within(screen.getByText("Today's rates").closest('details')).getByText('Honey')).toBeTruthy();
 });
 

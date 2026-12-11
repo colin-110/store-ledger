@@ -55,17 +55,30 @@ dt { color: var(--muted); }
 dd { margin: 0; text-align: right; }
 .product { border-top: 1px solid var(--line); padding-top: 0.5rem; }
 .entries { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
-.entries li { border-bottom: 1px solid var(--line); padding-bottom: 0.4rem; display: grid; gap: 0.4rem; }
-.entries .entry { display: flex; gap: 0.5rem; align-items: center; }
-.entries .entry span { flex: 1; }
+/* Day tab: one entry per line, what it is and the amount on top, the details under it. Alex taps it to fix it. */
+.entries li { border-bottom: 1px solid var(--line); padding-bottom: 0.4rem; display: grid; gap: 0.6rem; }
+.entries li:last-child { border-bottom: none; }
+.entries .entry { display: grid; grid-template-columns: 1fr auto auto; gap: 0.1rem 0.6rem; align-items: center; width: 100%; text-align: left; border: none; padding: 0.3rem 0; background: none; border-radius: 0; }
+button.entry::after { content: '›'; grid-column: 3; grid-row: 1 / span 2; color: var(--muted); font-size: 1.3rem; }
+.entries li.open button.entry::after { content: '⌄'; }
+.entry-title { font-weight: 600; }
+.entry-amount { grid-column: 2; grid-row: 1; font-weight: 600; text-align: right; white-space: nowrap; }
+.entry-details { grid-column: 1 / span 2; color: var(--muted); }
+.entries li.open { background: #f7faf7; margin: 0 -0.5rem; padding: 0 0.5rem 0.6rem; border-radius: 0.5rem; }
+.entries .card { background: none; border: none; margin: 0; padding: 0.25rem 0 0; }
+.danger { color: #a1271b; border-color: #e7b9b3; }
+.summary h2 { font-size: 1.8rem; }
+.summary p { margin: 0; color: var(--muted); }
+.wide { display: block; width: calc(100% - 1.5rem); margin: 0 0.75rem; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.45rem 0.3rem; border-bottom: 1px solid var(--line); }
 tbody tr { cursor: pointer; }
 .foot { text-align: center; }
 .rate-name { min-width: 8.5rem; }
 .strip { position: sticky; top: 0; z-index: 1; background: #fffbe8; border-bottom: 1px solid var(--line); padding: 0.5rem 1rem; display: grid; gap: 0.3rem; font-size: 0.9rem; }
-.strip th, .strip td { padding: 0.15rem 0.3rem; border: none; }
-.strip td:last-child { text-align: right; }
+.strip-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; }
+.strip-row span { white-space: nowrap; }
+.strip-row > span + span { margin-left: auto; }
 .kg-split { display: grid; gap: 0.6rem; }
 .weight { margin: 0; font-weight: 700; }
 .numbox { position: relative; display: flex; flex: 1; min-width: 0; }
