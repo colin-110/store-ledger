@@ -29,6 +29,9 @@ test.afterEach(() => {
   expect(failedRequests, 'no failed requests').toEqual([]);
 });
 
+// Nothing wider than the phone's screen. (Compared with the screen's own width: a phone that zooms out
+// to show a too-wide page reports the wider width as window.innerWidth.)
+const fits = (page) => page.evaluate((w) => document.documentElement.scrollWidth <= w, page.viewportSize().width);
 const writes = async (request) => (await request.get(`${API}/__log`)).json();
 const tab = (page, name) => page.getByRole('navigation').getByRole('button', { name, exact: true });
 const strip = (page) => page.locator('.strip');
@@ -154,7 +157,7 @@ test('Malayalam: the switch changes the labels and is remembered after a reload'
 });
 
 test('every tab and every Settings row fits the phone screen, in either language; the menu is one line', async ({ page }) => {
-  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const overflow = () => page.evaluate((w) => document.documentElement.scrollWidth - w, page.viewportSize().width);
   for (const lang of ['en', 'ml']) {
     await page.addInitScript((l) => localStorage.setItem('lang', l), lang);
     await page.goto('/alex');
@@ -264,7 +267,7 @@ test('credit: a customer opens to their lines; a number added there is saved, an
     { method: 'POST', path: '/customers', body: { name: 'Customer A', phone: '+919876543210' } },
   ]);
   // Nothing on the page is wider than the phone.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(await fits(page)).toBe(true);
 });
 
 test("owner: the Month tab adds up the days, and the accountant's Excel file downloads", async ({ page, request }) => {
@@ -277,6 +280,8 @@ test("owner: the Month tab adds up the days, and the accountant's Excel file dow
   await tab(page, 'Month').click();
   await expect(page.getByRole('heading', { name: 'January 2026' })).toBeVisible();
   await expect(page.locator('table.days tbody tr')).toHaveText(['1₹320₹100₹1,220']);
+  // The month fits the phone: nothing wider than the screen (a wider page made the phone zoom out).
+  expect(await fits(page)).toBe(true);
   await page.getByText("For the accountant (Excel)").click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Excel' }).click()]);
   expect(download.suggestedFilename()).toBe('accounts_2026-01-01.xlsx');
@@ -285,5 +290,24 @@ test("owner: the Month tab adds up the days, and the accountant's Excel file dow
   expect(file.subarray(0, 2).toString()).toBe('PK'); // an .xlsx is a zip
   expect(file.length).toBeGreaterThan(5000);
   await expect(page.getByText('Saved accounts_2026-01-01.xlsx to Downloads')).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(await fits(page)).toBe(true);
+});
+
+test("every owner tab fits the phone screen in either language, even with lakh amounts", async ({ page, request }) => {
+  await request.post(`${API}/__reset`, { data: { entries: [
+    { date: TODAY, type: 'opening', amount: 150000 },
+    { date: TODAY, type: 'opening', product: 'chicken', birds: 10, kg: 20 },
+    { date: TODAY, type: 'sale', product: 'chicken', birds: 5, kg: 9.5, amount: 125000, mode: 'credit', customer: 'Customer with a long name' },
+    { date: TODAY, type: 'payout', amount: 110000, label: 'supplier' },
+  ] } });
+  for (const lang of ['en', 'ml']) {
+    await page.addInitScript((l) => localStorage.setItem('lang', l), lang);
+    await page.goto('/');
+    const names = await page.getByRole('navigation').getByRole('button').allTextContents();
+    expect(names.length).toBe(3);
+    for (const name of names) {
+      await tab(page, name).click();
+      expect(await fits(page), `${lang} "${name}" is wider than the screen`).toBe(true);
+    }
+  }
 });

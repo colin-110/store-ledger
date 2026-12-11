@@ -37,7 +37,9 @@ export default function MonthView({ t, date, ledger, entries, settings, openDay 
             </div>
             {last.creditOutstanding > 0 && <div className="owed"><span>{t('creditOutstanding')}</span><strong>{rupees(last.creditOutstanding)}</strong></div>}
           </div>
-          <div className="card">
+          <div className="card month-days">
+            {/* If a figure is ever too wide for the phone, the table scrolls sideways inside its box; the page does not. */}
+            <div className="scroll-x">
             <table className="days">
               <thead><tr><th>{t('date')}</th><th>{t('summarySales')}</th><th>{t('paidOut')}</th><th>{t('cashInHand')}</th></tr></thead>
               <tbody>
@@ -48,6 +50,7 @@ export default function MonthView({ t, date, ledger, entries, settings, openDay 
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </>
       )}
