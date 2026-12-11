@@ -24,7 +24,7 @@ So the main cost is the time spent each night and the phone call, not mistakes. 
 ### 1. Khatabook
 A free phone app for recording what customers owe (credit) and payments.
 **Why it doesn't fit:** it tracks money per customer. It has no idea of stock counted in birds *and* kg, or of a paper weight that drifts.
-<!-- TODO: add what Alex said when you asked about apps like this -->
+
 
 ### 2. Vyapar
 A billing and inventory app for small shops, with invoices and stock lists.

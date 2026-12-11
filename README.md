@@ -1,31 +1,60 @@
-# Shop ledger for St. Joseph's Chicken Stall, Vallithode
+# കട കണക്ക് · Shop Ledger
+
+**The day's accounts for a small meat shop, kept on the worker's phone. No notebook to add up at night, no phone call to the owner.**
+
+<p>
+  <img src="docs/screenshots/sale.png" width="200" alt="Sale screen">
+  <img src="docs/screenshots/day.png" width="200" alt="Day screen">
+  <img src="docs/screenshots/settings.png" width="200" alt="Settings">
+  <img src="docs/screenshots/sale-malayalam.png" width="200" alt="Sale screen in Malayalam">
+</p>
+
+<sub>Screenshots use test data.</sub>
+
+**Built for:** Alex, who runs the counter at St. Joseph's Chicken Stall, Vallithode
+**Built:** 10–11 December 2026
 
 <!-- TODO: one paragraph in your own words: who Alex is, what he does every night today, and what this changes. Add the date of your visit. -->
 
-**Place:** St. Joseph's Chicken Stall, Vallithode
-**Person:** Alex, who runs the counter
-**Built:** 10–11 December 2026
-
-A phone-friendly website where Alex records stock, sales, dead birds, payouts and credit as the day goes. It works out the totals itself (cash in hand, stock left, who owes what), so the owner can see the day's accounts without the nightly phone call. Screens are in Malayalam or English, switched with one button.
-
 <!-- TODO: link to the 3-minute screen recording -->
 
-## What it does
+## Why
 
-- **Entries during the day:** sale (chicken, meat, ellu or masala; cash, GPay or credit), stock received, dead birds, payouts, other income, credit paid back.
-- **Four tabs:** Sale, Stock, Money (with who owes) and Day (the day's totals and entries, with earlier days folded below). Settings is the ⚙ at the top: a short list where one row opens at a time.
-- **Fixing a mistake:** on the Day tab every entry from the forms has Edit (opens it filled in; Save changes it) and Delete (two taps). Rates and opening cash are changed where they are set.
-- **Little typing:** weights are picked from his most common past values or typed; the amount is filled in from the day's rate and can be changed. The amount saved is always what the customer paid.
-- **Day's rate:** prices change every day, so the first time Alex opens his screens each day they ask for each product's rate (₹/kg, masala ₹/packet), filled in with the last one. A rate can still be changed later in the day from a closed fold below the sale form, or from Settings.
-- **Settings (Alex only):** put any figure right, for starting fresh or after days that were not entered: the day's opening cash, the stock he actually has, credit customers owed from before the app, the day's rates, the products he sells (add one such as eggs, by weight or by count, with Malayalam and English names; rename or hide any product), and the shop settings (shop name on the WhatsApp message, whether the owner sees ₹/kg, and when the app asks "Save anyway?"), and the CSV import and export.
-- **Totals:** cash in hand, stock left (chicken in birds and kg, meat and ellu in kg, masala in packets), money owed per customer, all carried from day to day. Stock is counted for a product only once some stock of it has been entered; until then "left" shows as not counted.
-- **Credit:** a customer who pays back more than the records show they owe is settling a debt from before the records. That is listed on its own and does not count against their next credit sale.
-- **Owner:** opens the main address to see each day, the history and who owes money, without changing anything. Alex can also send the day's summary on WhatsApp.
-- **Old pages:** `data.csv` holds 20 days from Alex's notebook. `npm run report` recomputes every day and compares it with the totals he wrote by hand.
+- Every sale is written by hand: birds, kg and the amount paid.
+- Every night the day is added up by hand, and the owner gets the figures by phone.
+- One slip on one page carries into every day after it.
 
-## Run it
+## Features
 
-The website is in `frontend/`:
+**At the counter**
+- A sale in a few taps: product, birds, kg and grams, cash, GPay or credit.
+- The amount fills itself in from the day's rate, and can be changed to what the customer actually paid.
+- Stock received, dead birds, payouts and credit paid back, each on its own tab.
+
+**Totals that add themselves**
+- Cash in hand, stock left and who owes what, always up to date and carried to the next day.
+- A Day screen with a box per product: what is left, what was sold, and anything that changed.
+- Tap any entry to fix it or delete it.
+
+**For the owner**
+- The same figures on his own phone, read-only.
+- The day's summary sent on WhatsApp in one tap.
+
+**Made for the shop**
+- Malayalam and English, switched with one button.
+- Keeps working without signal and catches up when it is back.
+- Add products such as eggs, sold by weight or by count; set the opening cash, correct the stock and add old credit from Settings.
+- Checks entries before saving, and asks before saving anything unusual.
+
+## In real use
+
+<!-- Draft: change the wording to your own. -->
+
+Alex has used it at the counter since the morning of 11 December 2026, instead of the notebook. During the day he told me what he needed and I changed it the same day: adding eggs and other products, fixing a wrong entry, hiding the rates once set, and simpler screens for his phone.
+
+The shop's real accounts are in it and there is no sign-in, so the live address is kept private and is not in this repo.
+
+## Get started
 
 ```bash
 cd frontend
@@ -34,73 +63,54 @@ npm run dev       # the website, at http://localhost:5173
 npm run report    # reads ../data.csv and prints every day's totals
 ```
 
-<!-- TODO: paste the real output of `npm run report` here once data.csv is filled in -->
+To connect your own database and deploy, see [docs/setup.md](docs/setup.md).
 
-### Firebase setup (once)
+### Real output
 
-1. Create a project at console.firebase.google.com and add a **Web app**. Copy `frontend/.env.example` to `frontend/.env.local` and fill in the four values it shows.
-2. **Firestore Database** → create it → **Rules** tab → paste `firestore.rules` → Publish.
-3. Open `/alex` → **Import** → choose `data.csv` to load the old pages.
+`data.csv` has 65 lines copied from two days of Alex's notebook (1 and 2 December 2026). `npm run report` gives:
 
-### Who sees what
+```
+65 rows read from ../data.csv: 65 used, 0 rejected
 
-There is no sign-in. The address decides the screens:
+date       product                sold        ₹   ₹/kg    left (kg on paper)  cash in hand
+------------------------------------------------------------------------------------------
+2026-12-01 chicken      23 b, 50.25 kg     7930  157.8        24 b, 31.15 kg        ₹9,090
+           meat                   2 kg      920    460                  1 kg              
+           ellu                   0 kg        0      -                  4 kg              
+           masala                 0 pk        0      -                 54 pk              
+2026-12-02 chicken         16 b, 35 kg     5530    158        44 b, 78.15 kg        ₹9,210
+           meat                   0 kg        0      -                  3 kg              
+           ellu                   0 kg        0      -                  4 kg              
+           masala                 0 pk        0      -                 54 pk              
 
-- `/alex`: Alex's screens, to add, edit and delete entries.
-- `/` (the main address): the owner's screens, read-only.
+Handwritten totals checked: all match
 
-Anyone who has the site's address can open either one, so the address is shared only with Alex and the owner.
-
-### Deploy on Vercel
-
-Import the repo on vercel.com, add the four `VITE_FIREBASE_…` variables under Settings → Environment Variables, and deploy. `vercel.json` builds from `frontend/`, runs `npm run check` first (lint, all unit and screen tests, build), so a version with a failing test is never deployed, and sends `/alex` to the app. With **Deployment Checks** turned on in Vercel, production also waits for the database-rules and browser tests on GitHub.
-
-## Tests
-
-Run from `frontend/`. All of them run on GitHub on every push (`.github/workflows/test.yml`).
-
-```bash
-npm run lint      # mistakes in the code (undefined names, React hook misuse)
-npm test          # the shop's arithmetic, the WhatsApp message, the REST adapter and every screen; fails below 95% coverage
-npm run test:rules  # firestore.rules in the Firebase emulator (needs Java)
-npm run test:e2e  # the built site in a phone-sized Chrome against a fake backend
-npm run check:all # all of the above, plus the build
+Paid back for credit from before these records:
+  Customer A            ₹380
 ```
 
-- `tests/core/`: the rules of the ledger, with hand-worked cases in `fixtures/ledger-cases.json` (also meant for any future backend), thousands of random days that must always balance, and the real pages in `data.csv`.
-- `tests/ui/`: every screen, with an in-memory database in place of Firestore.
-- `tests/rules/`: good entries accepted and bad ones refused by the database itself.
-- `tests/e2e/`: what Alex and the owner do, in a real browser, at two phone sizes.
-
-## data.csv
-
-One row per line written in the notebook:
-
-| column | meaning |
-|---|---|
-| `date` | `2026-12-01` or `1/12/2026` |
-| `type` | `rate`, `opening`, `delivery`, `sale`, `death`, `other_income`, `payout`, `gpay_total`, `credit_paid`, `written_total`, `count` (a stock correction: what Alex actually has at that point; an empty field stays as it was), `credit_old` (what a customer owed before the app: adds to what they owe, not a sale or cash) |
-| `product` | `chicken` (default), `meat`, `ellu`, `masala`, or the id of a product added in Settings (e.g. `eggs`) |
-| `birds`, `packets`, `kg`, `amount` | numbers; leave empty if not written. `birds` is for chicken only; `packets` is the count for any product sold by count (masala, eggs…), which has no kg. For `rate`, `amount` is the ₹/kg, or the price of one piece for a counted product |
-| `mode` | `cash` (default), `gpay`, `credit` |
-| `customer` | for credit; a label like "Customer A", never a real name |
-| `label` | what a payout or other income was for; for `written_total`: `sales`, `closing` or `cash` |
-| `note` | anything else |
-
-<!-- TODO: how and when you copied the 20 days, with Alex's permission -->
-
-## Settings
-
-Alex changes the products, the shop name, whether the owner sees ₹/kg, and the "Save anyway?" limits in Settings (the ⚙ at the top of his screens); they are saved in the database (`settings/shop`). The four built-in products are in `frontend/src/core/products.js`. The defaults, and the rest, are at the top of `frontend/src/core/ledger.js`: the starting rate per product (used until Alex sets a day's rate) and `kgDriftAlert`: the kg difference when the chicken runs out is always shown, and setting a number here flags anything beyond it.
+Every total Alex wrote by hand on those two pages matches what the code works out.
 
 ## What it gets wrong
 
-<!-- TODO: in your own words. Starting points:
-- kg left is only a paper figure: birds are never re-weighed, and a dead bird with no weight stays in it
-- it trusts whatever Alex types; a wrong entry gives a wrong total until he deletes it
-- the history view only shows chicken stock
-- the owner sees the numbers only as well as the entries are made during a rush -->
+<!-- Draft: change the wording to your own. -->
 
-## Built with
+- **Kg left is only on paper.** Birds are never re-weighed, so it drifts a little each day. The bird count is the number to trust.
+- **It trusts what Alex types.** It blocks impossible entries and asks about odd ones, but a wrong number that looks normal gives a wrong total until he fixes it.
+- **It is only as up to date as the entries.** A sale not entered during a rush is missing until it is.
+- **No sign-in.** Anyone with the address can change the accounts, so it is shared only with Alex and the owner.
+- **Two phones editing the same entry:** the last save wins.
+- **Checked against the book for two days only.** Days entered in the app have no handwritten totals to compare with.
 
-React + Vite and Firebase Firestore (offline cache on), deployed on Vercel. The website is in `frontend/`, so a `backend/` folder can sit next to it. All arithmetic is in `frontend/src/core/`, which has no UI or database code so it can be tested on its own; screens are in `frontend/src/ui/`, reading and writing in `frontend/src/data/`. To move the storage to a backend of your own (for example FastAPI), see [docs/backend.md](docs/backend.md).
+## What's next
+
+<!-- Draft: change the wording to your own. -->
+
+The stall's owner runs 9 shops, all kept by hand today. Next: a login for each shop, and one screen for the owner with every shop's day and the combined sales.
+
+## Under the hood
+
+React and Vite, with Firebase Firestore for the data (offline cache on), deployed on Vercel. Every push runs lint, 170+ tests, database-rule tests and phone-sized browser tests.
+
+- [docs/setup.md](docs/setup.md): database setup, deploying, tests, the `data.csv` columns and settings.
+- [docs/backend.md](docs/backend.md): moving the data to a backend server.
