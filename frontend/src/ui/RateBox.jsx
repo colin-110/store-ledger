@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { checkEntry, normalizeEntry } from '../core/ledger.js';
 import { productIds } from '../core/products.js';
 import { useStore } from './StoreContext.js';
@@ -12,7 +12,16 @@ export default function RateBox({ t, date, entries, rateOn, save, settings, firs
   const current = (p) => rateOn(date, p) ?? '';
   const [values, setValues] = useState({});
   const [flash, setFlash] = useState('');
-  useEffect(() => setValues(Object.fromEntries(ids.map((p) => [p, current(p)]))), [date, rateOn, ids.join()]);
+  // Refill the boxes from the saved rates when a day opens or an entry arrives, but keep a box
+  // Alex has typed in: an entry syncing in while he types must not wipe his number.
+  const filledFrom = useRef({});
+  useEffect(() => {
+    const before = filledFrom.current;
+    const now = Object.fromEntries(ids.map((p) => [p, current(p)]));
+    filledFrom.current = { date, rates: now };
+    const typedIn = (v, p) => before.date === date && String(v[p] ?? '') !== String(before.rates[p] ?? '');
+    setValues((v) => Object.fromEntries(ids.map((p) => [p, typedIn(v, p) ? v[p] : now[p]])));
+  }, [date, rateOn, ids.join()]);
 
   const toEntry = (p) => normalizeEntry({ date, type: 'rate', product: p, amount: values[p] });
   const show = (message) => { setFlash(message); setTimeout(() => setFlash(''), 3000); };

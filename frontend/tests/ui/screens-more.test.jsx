@@ -4,7 +4,7 @@
 import { test, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import App from '../../src/ui/App.jsx';
 import { LANGS } from '../../src/ui/i18n.js';
 import { TODAY, fakeStore, morning, user, labelled, pick, strip } from './helpers.js';
@@ -208,6 +208,25 @@ test('changing a rate later in the day updates today\'s rate; a new product\'s r
   await u.type(meat, '460');
   await u.click(setMeat);
   expect(lastSaved(store)).toMatchObject({ type: 'rate', product: 'meat', amount: 460, date: TODAY });
+});
+
+test('a rate being typed is kept when another entry arrives; a box not touched follows the new saved rate', async () => {
+  const u = user();
+  const store = fakeStore(morning);
+  render(<App store={store} worker />);
+  await u.click(screen.getByText("Today's rates"));
+  const rates = within(screen.getByText("Today's rates").closest('details'));
+  const [chicken, meat] = rates.getAllByRole('textbox');
+  await u.type(meat, '46');
+
+  // Another entry syncs in while Alex is typing (here: today's chicken rate changed elsewhere)
+  await act(() => store.updateEntry('e3', { amount: 175 }));
+  expect(meat.value).toBe('46');
+  expect(chicken.value).toBe('175');
+
+  await u.type(meat, '0');
+  await u.click(rates.getAllByRole('button', { name: 'Set' })[1]);
+  expect(lastSaved(store)).toMatchObject({ type: 'rate', product: 'meat', amount: 460 });
 });
 
 // ---- Day picker, History, Credit ----
