@@ -14,7 +14,8 @@ A phone-friendly website where Alex records stock, sales, dead birds, payouts an
 
 - **Entries during the day:** sale (chicken, meat, ellu or masala; cash, GPay or credit), stock received, dead birds, payouts, other income, credit paid back.
 - **Little typing:** weights are picked from his most common past values or typed; the amount is filled in from the day's rate and can be changed. The amount saved is always what the customer paid.
-- **Day's rate:** prices change every day, so before the first sale the Sale screen asks for each product's rate (₹/kg, masala ₹/packet), filled in with the last one. He can change a rate later in the day.
+- **Day's rate:** prices change every day, so the first time Alex opens his screens each day they ask for each product's rate (₹/kg, masala ₹/packet), filled in with the last one. A rate can still be changed later in the day from a closed fold below the sale form, or from Settings.
+- **Settings (Alex only):** put any figure right, for starting fresh or after days that were not entered: the day's opening cash, the stock he actually has, credit customers owed from before the app, the day's rates, and the shop settings (shop name on the WhatsApp message, whether the owner sees ₹/kg, and when the app asks "Save anyway?").
 - **Totals:** cash in hand, stock left (chicken in birds and kg, meat and ellu in kg, masala in packets), money owed per customer, all carried from day to day. Stock is counted for a product only once some stock of it has been entered; until then "left" shows as not counted.
 - **Credit:** a customer who pays back more than the records show they owe is settling a debt from before the records. That is listed on its own and does not count against their next credit sale.
 - **Owner:** opens the main address to see each day, the history and who owes money, without changing anything. Alex can also send the day's summary on WhatsApp.
@@ -22,18 +23,20 @@ A phone-friendly website where Alex records stock, sales, dead birds, payouts an
 
 ## Run it
 
+The website is in `frontend/`:
+
 ```bash
+cd frontend
 npm install
-npm test          # checks the calculations
-npm run report    # reads data.csv and prints every day's totals
 npm run dev       # the website, at http://localhost:5173
+npm run report    # reads ../data.csv and prints every day's totals
 ```
 
 <!-- TODO: paste the real output of `npm run report` here once data.csv is filled in -->
 
 ### Firebase setup (once)
 
-1. Create a project at console.firebase.google.com and add a **Web app**. Copy `.env.example` to `.env.local` and fill in the four values it shows.
+1. Create a project at console.firebase.google.com and add a **Web app**. Copy `frontend/.env.example` to `frontend/.env.local` and fill in the four values it shows.
 2. **Firestore Database** → create it → **Rules** tab → paste `firestore.rules` → Publish.
 3. Open `/alex` → **Import** → choose `data.csv` to load the old pages.
 
@@ -48,7 +51,24 @@ Anyone who has the site's address can open either one, so the address is shared 
 
 ### Deploy on Vercel
 
-Import the repo on vercel.com (Vite is detected automatically), add the four `VITE_FIREBASE_…` variables under Settings → Environment Variables, and deploy. `vercel.json` sends `/alex` to the app.
+Import the repo on vercel.com, add the four `VITE_FIREBASE_…` variables under Settings → Environment Variables, and deploy. `vercel.json` builds from `frontend/`, runs `npm run check` first (lint, all unit and screen tests, build), so a version with a failing test is never deployed, and sends `/alex` to the app. With **Deployment Checks** turned on in Vercel, production also waits for the database-rules and browser tests on GitHub.
+
+## Tests
+
+Run from `frontend/`. All of them run on GitHub on every push (`.github/workflows/test.yml`).
+
+```bash
+npm run lint      # mistakes in the code (undefined names, React hook misuse)
+npm test          # the shop's arithmetic, the WhatsApp message, the REST adapter and every screen; fails below 95% coverage
+npm run test:rules  # firestore.rules in the Firebase emulator (needs Java)
+npm run test:e2e  # the built site in a phone-sized Chrome against a fake backend
+npm run check:all # all of the above, plus the build
+```
+
+- `tests/core/`: the rules of the ledger, with hand-worked cases in `fixtures/ledger-cases.json` (also meant for any future backend), thousands of random days that must always balance, and the real pages in `data.csv`.
+- `tests/ui/`: every screen, with an in-memory database in place of Firestore.
+- `tests/rules/`: good entries accepted and bad ones refused by the database itself.
+- `tests/e2e/`: what Alex and the owner do, in a real browser, at two phone sizes.
 
 ## data.csv
 
@@ -57,7 +77,7 @@ One row per line written in the notebook:
 | column | meaning |
 |---|---|
 | `date` | `2026-12-01` or `1/12/2026` |
-| `type` | `rate`, `opening`, `delivery`, `sale`, `death`, `other_income`, `payout`, `gpay_total`, `credit_paid`, `written_total`, `count` (a stock correction: what Alex actually has at that point; an empty field stays as it was) |
+| `type` | `rate`, `opening`, `delivery`, `sale`, `death`, `other_income`, `payout`, `gpay_total`, `credit_paid`, `written_total`, `count` (a stock correction: what Alex actually has at that point; an empty field stays as it was), `credit_old` (what a customer owed before the app: adds to what they owe, not a sale or cash) |
 | `product` | `chicken` (default), `meat`, `ellu`, `masala` |
 | `birds`, `packets`, `kg`, `amount` | numbers; leave empty if not written. `birds` is for chicken only, `packets` for masala only (masala has no kg). For `rate`, `amount` is the ₹/kg, or ₹/packet for masala |
 | `mode` | `cash` (default), `gpay`, `credit` |
@@ -69,7 +89,7 @@ One row per line written in the notebook:
 
 ## Settings
 
-At the top of `src/ledger.js`: the starting rate per product (used until Alex sets a day's rate), the sale size and price gap that make the app ask "Save anyway?", whether the owner sees the ₹/kg rate, and `kgDriftAlert`: the kg difference when the chicken runs out is always shown, and setting a number here flags anything beyond it.
+Alex changes the shop name, whether the owner sees ₹/kg, and the "Save anyway?" limits on the Settings tab; they are saved in the database (`settings/shop`). The defaults, and the rest, are at the top of `frontend/src/core/ledger.js`: the starting rate per product (used until Alex sets a day's rate) and `kgDriftAlert`: the kg difference when the chicken runs out is always shown, and setting a number here flags anything beyond it.
 
 ## What it gets wrong
 
@@ -81,4 +101,4 @@ At the top of `src/ledger.js`: the starting rate per product (used until Alex se
 
 ## Built with
 
-React + Vite and Firebase Firestore (offline cache on), deployed on Vercel. All arithmetic is in `src/ledger.js`, which has no UI or database code so it can be tested on its own (`tests/ledger.test.js`).
+React + Vite and Firebase Firestore (offline cache on), deployed on Vercel. The website is in `frontend/`, so a `backend/` folder can sit next to it. All arithmetic is in `frontend/src/core/`, which has no UI or database code so it can be tested on its own; screens are in `frontend/src/ui/`, reading and writing in `frontend/src/data/`. To move the storage to a backend of your own (for example FastAPI), see [docs/backend.md](docs/backend.md).

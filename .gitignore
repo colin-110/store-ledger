@@ -13,3 +13,14 @@ dist/
 # Firebase keys for local runs (copy .env.example)
 .env.local
 .claude/
+
+# Test output
+firestore-debug.log
+coverage/
+playwright-report/
+test-results/
+dist-e2e/
+
+# Database backups (real shop data): never committed
+backups/
+.vite/

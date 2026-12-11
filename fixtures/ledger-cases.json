@@ -1,0 +1,853 @@
+{
+  "about": "Shop rules as data: entries in, expected results out. Expected numbers were worked out by hand. tests/core/fixtures.test.js runs these against src/core/ledger.js; a backend in another language (e.g. Python) should load this file and pass the same cases. Only the fields listed under expect are compared. Within a day, entries are ordered by 'line'. A case may give 'settings' (the shop settings Alex can change); missing ones use the defaults in SETTINGS.",
+  "cases": [
+    {
+      "name": "cash in hand: only cash sales go in the drawer",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "chicken",
+          "birds": 1,
+          "kg": 2,
+          "amount": 300,
+          "mode": "cash"
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "chicken",
+          "birds": 1,
+          "kg": 2,
+          "amount": 200,
+          "mode": "gpay"
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "chicken",
+          "birds": 1,
+          "kg": 2,
+          "amount": 100,
+          "mode": "credit",
+          "customer": "A"
+        },
+        {
+          "date": "2026-01-01",
+          "type": "other_income",
+          "amount": 50,
+          "label": "liver"
+        },
+        {
+          "date": "2026-01-01",
+          "type": "payout",
+          "amount": 120,
+          "label": "wage"
+        }
+      ],
+      "expect": {
+        "rejected": 0,
+        "days": [
+          {
+            "date": "2026-01-01",
+            "openCash": 1000,
+            "closeCash": 1230,
+            "sales": 600,
+            "creditOutstanding": 100
+          }
+        ],
+        "creditBalances": [
+          {
+            "customer": "A",
+            "balance": 100
+          }
+        ]
+      }
+    },
+    {
+      "name": "old pages: the day's GPay total is taken out of the cash",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 500
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "chicken",
+          "birds": 3,
+          "kg": 6,
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-01",
+          "type": "gpay_total",
+          "amount": 400
+        }
+      ],
+      "expect": {
+        "rejected": 0,
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 1100,
+            "sales": 1000
+          }
+        ]
+      }
+    },
+    {
+      "name": "cash carries to the next day when there is no opening row",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 100
+        },
+        {
+          "date": "2026-01-01",
+          "type": "other_income",
+          "amount": 20
+        },
+        {
+          "date": "2026-01-02",
+          "type": "payout",
+          "amount": 30,
+          "label": "tea"
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 120
+          },
+          {
+            "date": "2026-01-02",
+            "openCash": 120,
+            "closeCash": 90
+          }
+        ]
+      }
+    },
+    {
+      "name": "no opening cash at all: starts from 0 and is flagged",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "other_income",
+          "amount": 20
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 20,
+            "flags": [
+              "no opening cash"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "chicken stock: sales and deaths come off, deliveries go on, carried to the next day",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "product": "chicken",
+          "birds": 10,
+          "kg": 20
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "chicken",
+          "birds": 2,
+          "kg": 4,
+          "amount": 640
+        },
+        {
+          "date": "2026-01-01",
+          "type": "death",
+          "product": "chicken",
+          "birds": 1,
+          "kg": 2
+        },
+        {
+          "date": "2026-01-02",
+          "type": "delivery",
+          "product": "chicken",
+          "birds": 5,
+          "kg": 10
+        },
+        {
+          "date": "2026-01-02",
+          "type": "sale",
+          "product": "chicken",
+          "birds": 1,
+          "kg": 2,
+          "amount": 320
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "stock": {
+              "chicken": {
+                "birds": 7,
+                "kg": 14
+              }
+            }
+          },
+          {
+            "date": "2026-01-02",
+            "stock": {
+              "chicken": {
+                "birds": 11,
+                "kg": 22
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "last bird sold: the kg left on paper is the weight difference",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "product": "chicken",
+          "birds": 2,
+          "kg": 4
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "chicken",
+          "birds": 2,
+          "kg": 3.5,
+          "amount": 560
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "stock": {
+              "chicken": {
+                "birds": 0,
+                "kg": 0.5
+              }
+            },
+            "drift": {
+              "chicken": 0.5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "birds left: no weight difference yet",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "product": "chicken",
+          "birds": 3,
+          "kg": 6
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "chicken",
+          "birds": 2,
+          "kg": 4,
+          "amount": 640
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "drift": {
+              "chicken": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "stock correction replaces what is on paper at that moment; later sales come off the new figure",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "line": 1,
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "line": 2,
+          "type": "opening",
+          "product": "chicken",
+          "birds": 10,
+          "kg": 20
+        },
+        {
+          "date": "2026-01-01",
+          "line": 3,
+          "type": "sale",
+          "product": "chicken",
+          "birds": 2,
+          "kg": 4,
+          "amount": 640
+        },
+        {
+          "date": "2026-01-01",
+          "line": 4,
+          "type": "count",
+          "product": "chicken",
+          "birds": 8,
+          "kg": 15.5
+        },
+        {
+          "date": "2026-01-01",
+          "line": 5,
+          "type": "sale",
+          "product": "chicken",
+          "birds": 1,
+          "kg": 2,
+          "amount": 320
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "stock": {
+              "chicken": {
+                "birds": 7,
+                "kg": 13.5
+              }
+            },
+            "changes": {
+              "chicken": [
+                {
+                  "birds": 0,
+                  "packets": 0,
+                  "kg": -0.5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "stock correction with only kg leaves the birds as they were",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "line": 1,
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "line": 2,
+          "type": "opening",
+          "product": "chicken",
+          "birds": 4,
+          "kg": 8
+        },
+        {
+          "date": "2026-01-01",
+          "line": 3,
+          "type": "count",
+          "product": "chicken",
+          "kg": 9
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "stock": {
+              "chicken": {
+                "birds": 4,
+                "kg": 9
+              }
+            },
+            "changes": {
+              "chicken": [
+                {
+                  "birds": 0,
+                  "packets": 0,
+                  "kg": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "masala is counted in packets",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "product": "masala",
+          "packets": 54
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "masala",
+          "packets": 4,
+          "amount": 40
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 40,
+            "stock": {
+              "masala": {
+                "packets": 50
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "stock is not counted until an opening, delivery or correction is entered",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "meat",
+          "kg": 1,
+          "amount": 460
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 460,
+            "stockKnown": {
+              "meat": false,
+              "chicken": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "credit paid back: partly, by GPay, does not touch the drawer",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "chicken",
+          "birds": 2,
+          "kg": 4,
+          "amount": 500,
+          "mode": "credit",
+          "customer": "A"
+        },
+        {
+          "date": "2026-01-02",
+          "type": "credit_paid",
+          "amount": 200,
+          "mode": "gpay",
+          "customer": "A"
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "creditOutstanding": 500
+          },
+          {
+            "date": "2026-01-02",
+            "closeCash": 0,
+            "creditOutstanding": 300
+          }
+        ],
+        "creditBalances": [
+          {
+            "customer": "A",
+            "balance": 300
+          }
+        ]
+      }
+    },
+    {
+      "name": "credit paid back beyond what these records show is a debt from before",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-01",
+          "type": "credit_paid",
+          "amount": 380,
+          "mode": "cash",
+          "customer": "A"
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 1380,
+            "creditOutstanding": 0
+          }
+        ],
+        "creditBalances": [],
+        "creditFromBefore": [
+          {
+            "customer": "A",
+            "amount": 380
+          }
+        ]
+      }
+    },
+    {
+      "name": "handwritten totals are compared",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-01",
+          "type": "written_total",
+          "label": "cash",
+          "amount": 999
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "mismatches": [
+              {
+                "field": "amount",
+                "written": 999,
+                "computed": 1000
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "rows that cannot be understood are rejected, the rest still count",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 100
+        },
+        {
+          "date": "yesterday",
+          "type": "payout",
+          "amount": 5
+        },
+        {
+          "date": "2026-01-01",
+          "type": "refund",
+          "amount": 5
+        }
+      ],
+      "expect": {
+        "rejected": 2,
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 100
+          }
+        ]
+      }
+    },
+    {
+      "name": "paise do not drift: 100 sales of ₹2.05",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        }
+      ],
+      "repeat": {
+        "times": 100,
+        "entry": {
+          "date": "2026-01-01",
+          "type": "other_income",
+          "amount": 2.05
+        }
+      },
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 205
+          }
+        ]
+      }
+    },
+    {
+      "name": "old credit adds to what the customer owes, but is not a sale and not cash",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 1000
+        },
+        {
+          "date": "2026-01-01",
+          "type": "credit_old",
+          "amount": 1200,
+          "customer": "A"
+        },
+        {
+          "date": "2026-01-02",
+          "type": "credit_paid",
+          "amount": 200,
+          "mode": "cash",
+          "customer": "A"
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 1000,
+            "sales": 0,
+            "creditOutstanding": 1200
+          },
+          {
+            "date": "2026-01-02",
+            "closeCash": 1200,
+            "creditOutstanding": 1000
+          }
+        ],
+        "creditBalances": [
+          {
+            "customer": "A",
+            "balance": 1000
+          }
+        ],
+        "creditFromBefore": []
+      }
+    },
+    {
+      "name": "old credit needs a customer",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "credit_old",
+          "amount": 500
+        }
+      ],
+      "expect": {
+        "rejected": 1
+      }
+    },
+    {
+      "name": "starting fresh: opening cash, stock counted and old credit on the first day, then a sale",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "line": 1,
+          "type": "opening",
+          "amount": 2500
+        },
+        {
+          "date": "2026-01-01",
+          "line": 2,
+          "type": "count",
+          "product": "chicken",
+          "birds": 30,
+          "kg": 62.5
+        },
+        {
+          "date": "2026-01-01",
+          "line": 3,
+          "type": "count",
+          "product": "masala",
+          "packets": 40
+        },
+        {
+          "date": "2026-01-01",
+          "line": 4,
+          "type": "credit_old",
+          "amount": 600,
+          "customer": "B"
+        },
+        {
+          "date": "2026-01-01",
+          "line": 5,
+          "type": "sale",
+          "product": "chicken",
+          "birds": 2,
+          "kg": 4.2,
+          "amount": 670
+        }
+      ],
+      "expect": {
+        "rejected": 0,
+        "days": [
+          {
+            "date": "2026-01-01",
+            "closeCash": 3170,
+            "creditOutstanding": 600,
+            "stock": {
+              "chicken": {
+                "birds": 28,
+                "kg": 58.3
+              },
+              "masala": {
+                "packets": 40
+              }
+            },
+            "stockKnown": {
+              "chicken": true,
+              "masala": true,
+              "meat": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "the warning limits Alex sets decide when the app asks 'Save anyway?'",
+      "settings": {
+        "maxBirdsPerSale": 2,
+        "maxKgPerSale": 3
+      },
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "product": "chicken",
+          "birds": 10,
+          "kg": 20
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "chicken",
+          "birds": 3,
+          "kg": 3.5,
+          "amount": 560
+        }
+      ],
+      "expect": {
+        "rejected": 0,
+        "days": [
+          {
+            "date": "2026-01-01",
+            "warnings": [
+              "3 birds in one sale",
+              "3.5 kg in one sale"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "with the default limits the same sale needs no question",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "amount": 0
+        },
+        {
+          "date": "2026-01-01",
+          "type": "opening",
+          "product": "chicken",
+          "birds": 10,
+          "kg": 20
+        },
+        {
+          "date": "2026-01-01",
+          "type": "sale",
+          "product": "chicken",
+          "birds": 3,
+          "kg": 3.5,
+          "amount": 560
+        }
+      ],
+      "expect": {
+        "days": [
+          {
+            "date": "2026-01-01",
+            "warnings": []
+          }
+        ]
+      }
+    }
+  ]
+}
