@@ -6,10 +6,13 @@
 
 ## Visit
 
-I decided to go to this shop specifically because the shopkeep was youngg and would actually use an app or a mobiel based website for his dday to day business and he also uses an app called khadhabook to enter all the credits of each person
-i stayed there talking to Alex foor around 1 hour to ask him about how his business runs and how he takes care of all the business aspects and all the accounts and the things behind 
-he used a book to docuement all the entires and then manually calcualed the cash in hand left and all the credits and the stock at the end of the day and would call the accountant at night
-i went there at night so he would be free to talk abouot 
+I decided to go to this shop specifically because the shopkeeper was young and would actually use an app or a mobile-based website for his day-to-day business and he also uses an app called Khatabook to enter all the credits of each person
+I stayed there talking to Alex for around 1 hour to ask him about how his business runs and how he takes care of all the business aspects and all the accounts and the things behind 
+he used a book to document all the entries and then manually calculated the cash in hand left and all the credits and the stock at the end of the day and would call the accountant at night
+I went there at night so he would be free to talk about 
+Went again the next day with the website the nextday morning an he gave me suggestions and features to improve in the website so it actually is helpful for him
+and did changes to the software throughout the day and made it actually helpful for alex
+
 
 
 ## Photos
@@ -32,14 +35,14 @@ Alex, who runs the counter at St. Joseph's Chicken Stall.
 ### Three things they said
 
 
-1.He calculates and maintaines hte ledger at the end of the day and calls the accountant everyday at night spending a lot of time at night doin this
-2.He uses an app called khadhabook to keep an account of all the creedits he has to do and would appreciate an app that would unify eveyhing together
-3.Prices of meat is hard to predict and needs a lot of data nad also a lot of factors influence the price which are hard to be predicted althought general prediction is possible
+1. He calculates and maintains the ledger at the end of the day and calls the accountant everyday at night spending a lot of time at night doing this
+2. He uses an app called Khatabook to keep an account of all the credits he has to do and would appreciate an app that would unify everything together
+3. Prices of meat is hard to predict and needs a lot of data and also a lot of factors influence the price which are hard to be predicted although general prediction is possible
 
 ### One thing that surprised me
 
 He calls the accountant every single night to get the accounts ready 
-he spends a significalnt amount of time just doin that eveeryday
+he spends a significant amount of time just doing that every day
 
 ## The data
 
@@ -47,6 +50,6 @@ he spends a significalnt amount of time just doin that eveeryday
 
 ### How I collected data.csv
 
-he gave me thee accounts for 2 days that is 1st and 2nd dec which i used foor testing out the website  calcualtions and to get an idea of how eveyrthing works 
-long term data isnt needed as there is no ml model or prediction used
-i tried to ocr the entires from his notebook by using claude but a lot of entries were read wrong and had to manually correct it
+he gave me the accounts for 2 days that is 1st and 2nd Dec which I used for testing out the website calculations and to get an idea of how everything works 
+long-term data isn't needed as there is no ml model or prediction used
+I tried to OCR the entries from his notebook but a lot of entries were read wrong and had to manually correct it
